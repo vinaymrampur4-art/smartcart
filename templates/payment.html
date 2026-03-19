@@ -1,0 +1,381 @@
+{% extends "base.html" %}
+{% block title %}SmartCart – Payment{% endblock %}
+
+{% block extra_head %}
+<style>
+    .payment-layout {
+        display: grid;
+        grid-template-columns: 1fr 360px;
+        gap: 28px;
+        align-items: start;
+        max-width: 900px;
+        margin: 0 auto;
+    }
+
+    @media (max-width: 750px) {
+        .payment-layout { grid-template-columns: 1fr; }
+    }
+
+    /* Order summary panel */
+    .order-panel {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 28px;
+    }
+
+    .order-panel h3 {
+        font-family: 'Syne', sans-serif;
+        font-weight: 700;
+        font-size: 0.78rem;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 18px;
+    }
+
+    .order-item {
+        display: flex;
+        justify-content: space-between;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--border);
+        font-size: 0.9rem;
+    }
+
+    .order-item:last-of-type { border-bottom: none; }
+
+    .order-total {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 16px;
+        padding-top: 16px;
+        border-top: 2px solid var(--accent);
+        font-family: 'Syne', sans-serif;
+        font-weight: 800;
+        font-size: 1.25rem;
+    }
+
+    .order-total span:last-child { color: var(--accent); }
+
+    /* Payment form */
+    .payment-form-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 32px;
+    }
+
+    .payment-form-card h2 {
+        font-family: 'Syne', sans-serif;
+        font-weight: 800;
+        font-size: 1.5rem;
+        letter-spacing: -0.5px;
+        margin-bottom: 6px;
+    }
+
+    .payment-form-card p {
+        color: var(--muted);
+        font-size: 0.88rem;
+        margin-bottom: 28px;
+    }
+
+    .method-tabs {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 28px;
+        flex-wrap: wrap;
+    }
+
+    .method-tab {
+        flex: 1;
+        min-width: 80px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--surface2);
+        color: var(--muted);
+        font-size: 0.82rem;
+        font-weight: 500;
+        cursor: pointer;
+        text-align: center;
+        transition: all 0.2s;
+        font-family: 'DM Sans', sans-serif;
+    }
+
+    .method-tab.active {
+        border-color: var(--accent);
+        background: rgba(0,229,160,0.1);
+        color: var(--accent);
+    }
+
+    .form-group {
+        margin-bottom: 18px;
+    }
+
+    .form-group label {
+        display: block;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: var(--muted);
+        margin-bottom: 8px;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+    }
+
+    .form-control {
+        width: 100%;
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        color: var(--text);
+        padding: 12px 16px;
+        border-radius: 10px;
+        font-size: 0.95rem;
+        font-family: 'DM Sans', sans-serif;
+        outline: none;
+        transition: border-color 0.2s;
+    }
+
+    .form-control:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(0,229,160,0.1);
+    }
+
+    .form-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+    }
+
+    .pay-btn {
+        width: 100%;
+        justify-content: center;
+        font-size: 1.05rem;
+        padding: 16px;
+        border-radius: 12px;
+        margin-top: 8px;
+    }
+
+    /* UPI section */
+    .upi-section { display: none; }
+    .upi-section.shown { display: block; }
+    .card-section { display: block; }
+    .card-section.hidden { display: none; }
+
+    .upi-box {
+        text-align: center;
+        padding: 32px 20px;
+        background: var(--surface2);
+        border-radius: 12px;
+        border: 1px dashed var(--border);
+        margin-bottom: 18px;
+    }
+
+    .upi-box .upi-icon { font-size: 2.5rem; margin-bottom: 12px; }
+    .upi-id {
+        font-family: 'Syne', sans-serif;
+        font-weight: 700;
+        font-size: 1.1rem;
+        color: var(--accent);
+        margin-bottom: 6px;
+    }
+
+    .upi-hint { color: var(--muted); font-size: 0.82rem; }
+
+    /* Processing overlay */
+    .processing-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.85);
+        z-index: 999;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .processing-overlay.show { display: flex; }
+
+    .spinner {
+        width: 48px;
+        height: 48px;
+        border: 3px solid var(--border);
+        border-top-color: var(--accent);
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .processing-overlay p {
+        color: var(--text);
+        font-family: 'Syne', sans-serif;
+        font-weight: 600;
+        font-size: 1.1rem;
+    }
+
+    .secure-badge {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.78rem;
+        color: var(--muted);
+        margin-top: 14px;
+        justify-content: center;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header" style="max-width:900px;margin:0 auto 32px;">
+    <h1>Payment</h1>
+    <p>Complete your purchase securely</p>
+</div>
+
+<div class="payment-layout">
+    <!-- Payment Form -->
+    <div class="payment-form-card">
+        <h2>Pay ₹{{ total }}</h2>
+        <p>Choose your preferred payment method</p>
+
+        <div class="method-tabs">
+            <button class="method-tab active" onclick="switchMethod('card', this)">💳 Card</button>
+            <button class="method-tab" onclick="switchMethod('upi', this)">📱 UPI</button>
+            <button class="method-tab" onclick="switchMethod('netbanking', this)">🏦 Net Banking</button>
+        </div>
+
+        <!-- Card Section -->
+        <div class="card-section" id="cardSection">
+            <div class="form-group">
+                <label>Cardholder Name</label>
+                <input type="text" class="form-control" placeholder="John Doe" id="cardName">
+            </div>
+            <div class="form-group">
+                <label>Card Number</label>
+                <input type="text" class="form-control" placeholder="1234 5678 9012 3456" maxlength="19" id="cardNum" oninput="formatCard(this)">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Expiry Date</label>
+                    <input type="text" class="form-control" placeholder="MM / YY" maxlength="7" id="expiry" oninput="formatExpiry(this)">
+                </div>
+                <div class="form-group">
+                    <label>CVV</label>
+                    <input type="password" class="form-control" placeholder="•••" maxlength="3" id="cvv">
+                </div>
+            </div>
+        </div>
+
+        <!-- UPI Section -->
+        <div class="upi-section" id="upiSection">
+            <div class="upi-box">
+                <div class="upi-icon">📲</div>
+                <div class="upi-id">demo@smartcart</div>
+                <div class="upi-hint">This is a demo. No real transaction will happen.</div>
+            </div>
+            <div class="form-group">
+                <label>Enter Your UPI ID</label>
+                <input type="text" class="form-control" placeholder="yourname@upi" id="upiId">
+            </div>
+        </div>
+
+        <!-- Net Banking -->
+        <div class="upi-section" id="netSection">
+            <div class="form-group">
+                <label>Select Bank</label>
+                <select class="form-control" id="bank">
+                    <option value="">-- Choose your bank --</option>
+                    <option>State Bank of India</option>
+                    <option>HDFC Bank</option>
+                    <option>ICICI Bank</option>
+                    <option>Axis Bank</option>
+                    <option>Kotak Mahindra Bank</option>
+                    <option>Punjab National Bank</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>User ID</label>
+                <input type="text" class="form-control" placeholder="Net Banking User ID">
+            </div>
+        </div>
+
+        <button class="btn btn-primary pay-btn" onclick="processPay()">
+            🔒 Pay ₹{{ total }}
+        </button>
+
+        <div class="secure-badge">
+            🔐 This is a demo payment. No real money will be charged.
+        </div>
+    </div>
+
+    <!-- Order Summary -->
+    <div class="order-panel">
+        <h3>Order Summary</h3>
+        {% for item in cart %}
+        <div class="order-item">
+            <span>{{ item.name }}</span>
+            <span>₹{{ item.price }}</span>
+        </div>
+        {% endfor %}
+        <div class="order-total">
+            <span>Total</span>
+            <span>₹{{ total }}</span>
+        </div>
+    </div>
+</div>
+
+<!-- Processing Overlay -->
+<div class="processing-overlay" id="overlay">
+    <div class="spinner"></div>
+    <p id="overlayText">Processing payment...</p>
+</div>
+
+<!-- Hidden form to POST to success -->
+<form id="successForm" action="/payment/success" method="POST" style="display:none;"></form>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    function switchMethod(method, btn) {
+        document.querySelectorAll('.method-tab').forEach(t => t.classList.remove('active'));
+        btn.classList.add('active');
+
+        document.getElementById('cardSection').classList.add('hidden');
+        document.getElementById('upiSection').classList.remove('shown');
+        document.getElementById('netSection').classList.remove('shown');
+
+        if (method === 'card') {
+            document.getElementById('cardSection').classList.remove('hidden');
+        } else if (method === 'upi') {
+            document.getElementById('upiSection').classList.add('shown');
+        } else {
+            document.getElementById('netSection').classList.add('shown');
+        }
+    }
+
+    function formatCard(el) {
+        let v = el.value.replace(/\D/g, '').substring(0, 16);
+        el.value = v.replace(/(.{4})/g, '$1 ').trim();
+    }
+
+    function formatExpiry(el) {
+        let v = el.value.replace(/\D/g, '');
+        if (v.length >= 2) v = v.substring(0,2) + ' / ' + v.substring(2,4);
+        el.value = v;
+    }
+
+    function processPay() {
+        const overlay = document.getElementById('overlay');
+        const overlayText = document.getElementById('overlayText');
+
+        overlay.classList.add('show');
+        overlayText.textContent = 'Processing payment...';
+
+        setTimeout(() => { overlayText.textContent = 'Verifying details...'; }, 1000);
+        setTimeout(() => { overlayText.textContent = 'Confirming order...'; }, 2000);
+        setTimeout(() => {
+            document.getElementById('successForm').submit();
+        }, 3000);
+    }
+</script>
+{% endblock %}

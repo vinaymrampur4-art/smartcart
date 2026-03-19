@@ -1,0 +1,242 @@
+{% extends "base.html" %}
+{% block title %}SmartCart – Your Cart{% endblock %}
+
+{% block extra_head %}
+<style>
+    .cart-layout {
+        display: grid;
+        grid-template-columns: 1fr 340px;
+        gap: 24px;
+        align-items: start;
+    }
+
+    @media (max-width: 750px) {
+        .cart-layout { grid-template-columns: 1fr; }
+    }
+
+    .cart-items-section h2 {
+        font-family: 'Syne', sans-serif;
+        font-weight: 800;
+        font-size: 1.6rem;
+        letter-spacing: -0.5px;
+        margin-bottom: 20px;
+    }
+
+    .cart-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px 20px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        margin-bottom: 10px;
+        animation: fadeIn 0.3s ease both;
+        transition: border-color 0.2s;
+    }
+
+    .cart-item:hover {
+        border-color: rgba(0,229,160,0.15);
+    }
+
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateX(-8px); }
+        to   { opacity: 1; transform: translateX(0); }
+    }
+
+    .item-left {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+    }
+
+    .item-num {
+        width: 28px;
+        height: 28px;
+        background: var(--surface2);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.75rem;
+        color: var(--muted);
+        font-weight: 600;
+        flex-shrink: 0;
+    }
+
+    .item-name {
+        font-weight: 500;
+        font-size: 0.95rem;
+    }
+
+    .item-right {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+    }
+
+    .item-price {
+        font-family: 'Syne', sans-serif;
+        font-weight: 700;
+        color: var(--accent);
+    }
+
+    .remove-btn {
+        background: none;
+        border: none;
+        color: var(--muted);
+        cursor: pointer;
+        font-size: 1rem;
+        transition: color 0.2s;
+        padding: 4px;
+    }
+
+    .remove-btn:hover { color: var(--danger); }
+
+    .empty-cart {
+        text-align: center;
+        padding: 60px 20px;
+        color: var(--muted);
+    }
+
+    .empty-cart .empty-icon { font-size: 3rem; margin-bottom: 16px; }
+    .empty-cart h3 {
+        font-family: 'Syne', sans-serif;
+        font-size: 1.2rem;
+        color: var(--text);
+        margin-bottom: 8px;
+    }
+
+    /* Summary Card */
+    .summary-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 28px;
+        position: sticky;
+        top: 90px;
+    }
+
+    .summary-card h3 {
+        font-family: 'Syne', sans-serif;
+        font-weight: 700;
+        font-size: 1.1rem;
+        margin-bottom: 20px;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        font-size: 0.8rem;
+    }
+
+    .summary-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--border);
+        font-size: 0.9rem;
+        color: var(--muted);
+    }
+
+    .summary-row span:last-child { color: var(--text); }
+
+    .summary-total {
+        display: flex;
+        justify-content: space-between;
+        padding: 16px 0 20px;
+        font-family: 'Syne', sans-serif;
+        font-weight: 800;
+        font-size: 1.3rem;
+    }
+
+    .summary-total span:last-child { color: var(--accent); }
+
+    .checkout-btn {
+        width: 100%;
+        justify-content: center;
+        font-size: 1rem;
+        padding: 15px;
+        border-radius: 12px;
+    }
+
+    .clear-link {
+        display: block;
+        text-align: center;
+        margin-top: 14px;
+        font-size: 0.8rem;
+        color: var(--muted);
+        text-decoration: none;
+        transition: color 0.2s;
+    }
+
+    .clear-link:hover { color: var(--danger); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Your Cart</h1>
+    <p>Review your items before checkout</p>
+</div>
+
+{% if cart %}
+<div class="cart-layout">
+    <!-- Items -->
+    <div class="cart-items-section">
+        <h2>{{ cart|length }} Item{% if cart|length != 1 %}s{% endif %}</h2>
+        {% for item in cart %}
+        <div class="cart-item">
+            <div class="item-left">
+                <div class="item-num">{{ loop.index }}</div>
+                <div class="item-name">{{ item.name }}</div>
+            </div>
+            <div class="item-right">
+                <span class="item-price">₹{{ item.price }}</span>
+                <a href="/remove/{{ loop.index0 }}" class="remove-btn" title="Remove">✕</a>
+            </div>
+        </div>
+        {% endfor %}
+
+        <div style="margin-top: 20px;">
+            <a href="/" class="btn btn-ghost">← Continue Shopping</a>
+        </div>
+    </div>
+
+    <!-- Summary -->
+    <div class="summary-card">
+        <h3>Order Summary</h3>
+
+        <div class="summary-row">
+            <span>Items ({{ cart|length }})</span>
+            <span>₹{{ total }}</span>
+        </div>
+        <div class="summary-row">
+            <span>Discount</span>
+            <span>₹0</span>
+        </div>
+        <div class="summary-row">
+            <span>Taxes</span>
+            <span>Included</span>
+        </div>
+
+        <div class="summary-total">
+            <span>Total</span>
+            <span>₹{{ total }}</span>
+        </div>
+
+        <a href="/payment" class="btn btn-primary checkout-btn">Proceed to Pay →</a>
+        <a href="/clear" class="clear-link">Clear cart</a>
+    </div>
+</div>
+
+{% else %}
+<div class="empty-cart">
+    <div class="empty-icon">🛒</div>
+    <h3>Your cart is empty</h3>
+    <p>Scan a QR code or add products to get started.</p>
+    <br>
+    <a href="/" class="btn btn-primary">Browse Products</a>
+    &nbsp;
+    <a href="/scanner" class="btn btn-ghost">📷 Scan QR</a>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}SmartCart – QR Scanner{% endblock %}
+
+{% block extra_head %}
+<style>
+    .scanner-wrapper {
+        max-width: 500px;
+        margin: 0 auto;
+        text-align: center;
+    }
+
+    .scanner-box {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 32px;
+        margin-top: 32px;
+    }
+
+    #reader {
+        width: 100%;
+        border-radius: 12px;
+        overflow: hidden;
+        border: 2px solid var(--border);
+    }
+
+    #reader video {
+        border-radius: 10px;
+    }
+
+    .scan-status {
+        margin-top: 20px;
+        padding: 14px 20px;
+        border-radius: 10px;
+        font-size: 0.9rem;
+        font-weight: 500;
+        display: none;
+    }
+
+    .scan-status.active {
+        display: block;
+        background: rgba(0,229,160,0.1);
+        border: 1px solid rgba(0,229,160,0.3);
+        color: var(--accent);
+    }
+
+    .scan-status.error {
+        display: block;
+        background: rgba(255,77,109,0.1);
+        border: 1px solid rgba(255,77,109,0.2);
+        color: var(--danger);
+    }
+
+    .scan-hint {
+        color: var(--muted);
+        font-size: 0.85rem;
+        margin-top: 16px;
+        line-height: 1.6;
+    }
+
+    .pulse-ring {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        background: rgba(0,229,160,0.15);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 20px;
+        font-size: 1.6rem;
+        animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+        0%, 100% { box-shadow: 0 0 0 0 rgba(0,229,160,0.3); }
+        50% { box-shadow: 0 0 0 14px rgba(0,229,160,0); }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="scanner-wrapper">
+    <div class="page-header" style="text-align:center;">
+        <h1>QR Scanner</h1>
+        <p>Point your camera at a product QR code to add it to your cart.</p>
+    </div>
+
+    <div class="scanner-box">
+        <div class="pulse-ring">📷</div>
+
+        <!-- ✅ FIXED: Use a div (not video) as the mount point for html5-qrcode -->
+        <div id="reader"></div>
+
+        <div class="scan-status" id="scanStatus"></div>
+        <p class="scan-hint">Allow camera access when prompted.<br>QR codes are added to your cart automatically.</p>
+    </div>
+
+    <br>
+    <a href="/cart" class="btn btn-ghost" style="margin-right:8px;">🛒 View Cart</a>
+    <a href="/" class="btn btn-ghost">← Back to Products</a>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+    const statusEl = document.getElementById('scanStatus');
+    let scanned = false;
+
+    function onScanSuccess(decodedText) {
+        if (scanned) return;
+        scanned = true;
+
+        statusEl.className = 'scan-status active';
+        statusEl.textContent = `✅ Scanned product #${decodedText} — adding to cart...`;
+
+        html5QrCode.stop().then(() => {
+            setTimeout(() => {
+                window.location.href = "/scan/" + decodedText;
+            }, 800);
+        });
+    }
+
+    function onScanError(err) {
+        // silent — scanning errors happen constantly while searching
+    }
+
+    const html5QrCode = new Html5Qrcode("reader");
+
+    Html5Qrcode.getCameras().then(devices => {
+        if (devices && devices.length) {
+            html5QrCode.start(
+                { facingMode: "environment" }, // prefer rear camera on phones
+                { fps: 10, qrbox: { width: 250, height: 250 } },
+                onScanSuccess,
+                onScanError
+            ).catch(err => {
+                statusEl.className = 'scan-status error';
+                statusEl.textContent = '❌ Could not access camera. Please allow camera permissions.';
+            });
+        } else {
+            statusEl.className = 'scan-status error';
+            statusEl.textContent = '❌ No camera found on this device.';
+        }
+    }).catch(err => {
+        statusEl.className = 'scan-status error';
+        statusEl.textContent = '❌ Camera access denied or unavailable.';
+    });
+</script>
+{% endblock %}
