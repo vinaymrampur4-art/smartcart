@@ -80,9 +80,11 @@ def payment_success():
 
 @app.route('/order-success')
 def order_success():
+    import random
     last_cart = session.get('last_cart', [])
     total = sum(item['price'] for item in last_cart)
-    return render_template('success.html', cart=last_cart, total=total)
+    order_id = random.randint(10000, 99999)
+    return render_template('success.html', cart=last_cart, total=total, order_id=order_id)
 
 @app.route('/clear')
 def clear_cart():

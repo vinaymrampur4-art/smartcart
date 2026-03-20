@@ -144,8 +144,7 @@
     <div class="receipt-card">
         <div class="receipt-header">
             <h3>Receipt</h3>
-            <span class="receipt-id">#SC-{{ range(10000, 99999) | random }}</span>
-        </div>
+            <span class="receipt-id">#SC-{{ order_id }}</span>            </div>
 
         {% for item in cart %}
         <div class="receipt-item">
