@@ -11,7 +11,9 @@
     }
 
     @media (max-width: 750px) {
-        .cart-layout { grid-template-columns: 1fr; }
+        .cart-layout {
+            grid-template-columns: 1fr;
+        }
     }
 
     .cart-items-section h2 {
@@ -26,22 +28,34 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: 16px 20px;
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: 12px;
-        margin-bottom: 10px;
-        animation: fadeIn 0.3s ease both;
-        transition: border-color 0.2s;
+        padding: 18px 22px;
+        background: var(--glass-bg);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border: 1px solid var(--glass-border);
+        border-radius: 16px;
+        margin-bottom: 12px;
+        animation: fadeIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) both;
+        transition: all 0.3s;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
     }
 
     .cart-item:hover {
-        border-color: rgba(0,229,160,0.15);
+        border-color: var(--glass-border-light);
+        background: var(--glass-bg-hover);
+        transform: translateX(4px);
     }
 
     @keyframes fadeIn {
-        from { opacity: 0; transform: translateX(-8px); }
-        to   { opacity: 1; transform: translateX(0); }
+        from {
+            opacity: 0;
+            transform: translateX(-8px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
     }
 
     .item-left {
@@ -51,17 +65,19 @@
     }
 
     .item-num {
-        width: 28px;
-        height: 28px;
-        background: var(--surface2);
+        width: 32px;
+        height: 32px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.1);
         border-radius: 50%;
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 0.75rem;
-        color: var(--muted);
-        font-weight: 600;
+        font-size: 0.85rem;
+        color: var(--text);
+        font-weight: 700;
         flex-shrink: 0;
+        box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.05);
     }
 
     .item-name {
@@ -91,7 +107,9 @@
         padding: 4px;
     }
 
-    .remove-btn:hover { color: var(--danger); }
+    .remove-btn:hover {
+        color: var(--danger);
+    }
 
     .empty-cart {
         text-align: center;
@@ -99,7 +117,11 @@
         color: var(--muted);
     }
 
-    .empty-cart .empty-icon { font-size: 3rem; margin-bottom: 16px; }
+    .empty-cart .empty-icon {
+        font-size: 3rem;
+        margin-bottom: 16px;
+    }
+
     .empty-cart h3 {
         font-family: 'Syne', sans-serif;
         font-size: 1.2rem;
@@ -109,12 +131,15 @@
 
     /* Summary Card */
     .summary-card {
-        background: var(--surface);
-        border: 1px solid var(--border);
+        background: var(--glass-bg);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid var(--glass-border);
         border-radius: var(--radius);
-        padding: 28px;
+        padding: 30px;
         position: sticky;
         top: 90px;
+        box-shadow: var(--glass-shadow);
     }
 
     .summary-card h3 {
@@ -131,13 +156,16 @@
     .summary-row {
         display: flex;
         justify-content: space-between;
-        padding: 10px 0;
-        border-bottom: 1px solid var(--border);
-        font-size: 0.9rem;
+        padding: 12px 0;
+        border-bottom: 1px solid var(--glass-border);
+        font-size: 0.95rem;
         color: var(--muted);
     }
 
-    .summary-row span:last-child { color: var(--text); }
+    .summary-row span:last-child {
+        color: var(--text);
+        font-weight: 500;
+    }
 
     .summary-total {
         display: flex;
@@ -148,7 +176,9 @@
         font-size: 1.3rem;
     }
 
-    .summary-total span:last-child { color: var(--accent); }
+    .summary-total span:last-child {
+        color: var(--accent);
+    }
 
     .checkout-btn {
         width: 100%;
@@ -168,7 +198,9 @@
         transition: color 0.2s;
     }
 
-    .clear-link:hover { color: var(--danger); }
+    .clear-link:hover {
+        color: var(--danger);
+    }
 </style>
 {% endblock %}
 
