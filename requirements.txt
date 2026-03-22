@@ -1,5 +1,8 @@
 flask
 flask-sqlalchemy
+flask-login
+python-dotenv
+razorpay
 qrcode[pil]
 pillow
 gunicorn

@@ -342,12 +342,12 @@
             </div>
         </div>
 
-        <button class="btn btn-primary pay-btn" onclick="processPay()">
+        <button class="btn btn-primary pay-btn" id="rzp-button1">
             🔒 Pay ₹{{ total }}
         </button>
 
         <div class="secure-badge">
-            🔐 This is a demo payment. No real money will be charged.
+            🔐 Secure Payment via Razorpay
         </div>
     </div>
 
@@ -356,8 +356,8 @@
         <h3>Order Summary</h3>
         {% for item in cart %}
         <div class="order-item">
-            <span>{{ item.name }}</span>
-            <span>₹{{ item.price }}</span>
+            <span>{{ item.quantity }}x {{ item.product.name }}</span>
+            <span>₹{{ item.product.price * item.quantity }}</span>
         </div>
         {% endfor %}
         <div class="order-total">
@@ -374,10 +374,16 @@
 </div>
 
 <!-- Hidden form to POST to success -->
-<form id="successForm" action="/payment/success" method="POST" style="display:none;"></form>
+<form id="successForm" action="{{ url_for('payment_success') }}" method="POST" style="display:none;">
+    <input type="hidden" name="razorpay_payment_id" id="razorpay_payment_id">
+    <input type="hidden" name="razorpay_order_id" id="razorpay_order_id">
+    <input type="hidden" name="razorpay_signature" id="razorpay_signature">
+</form>
 {% endblock %}
 
 {% block extra_scripts %}
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <script>
     function switchMethod(method, btn) {
         document.querySelectorAll('.method-tab').forEach(t => t.classList.remove('active'));
@@ -407,18 +413,59 @@
         el.value = v;
     }
 
-    function processPay() {
-        const overlay = document.getElementById('overlay');
-        const overlayText = document.getElementById('overlayText');
-
-        overlay.classList.add('show');
-        overlayText.textContent = 'Processing payment...';
-
-        setTimeout(() => { overlayText.textContent = 'Verifying details...'; }, 1000);
-        setTimeout(() => { overlayText.textContent = 'Confirming order...'; }, 2000);
-        setTimeout(() => {
+    var options = {
+        "key": "{{ razorpay_key_id }}",
+        "amount": "{{ total * 100 }}", 
+        "currency": "INR",
+        "name": "SmartCart",
+        "description": "SmartCheckout Order",
+        "order_id": "{{ razorpay_order_id }}",
+        "handler": function (response){
+            document.getElementById('razorpay_payment_id').value = response.razorpay_payment_id;
+            document.getElementById('razorpay_order_id').value = response.razorpay_order_id;
+            document.getElementById('razorpay_signature').value = response.razorpay_signature;
+            
+            const overlay = document.getElementById('overlay');
+            const overlayText = document.getElementById('overlayText');
+            overlay.classList.add('show');
+            overlayText.textContent = 'Verifying payment...';
+            
             document.getElementById('successForm').submit();
-        }, 3000);
-    }
+        },
+        "prefill": {
+            "name": "{{ current_user.username }}",
+        },
+        "theme": {
+            "color": "#00e5a0"
+        }
+    };
+    
+    document.getElementById('rzp-button1').onclick = function(e){
+        e.preventDefault();
+        
+        // If dummy key or no order_id, simulate the flow beautifully
+        if ("{{ razorpay_order_id }}" === "" || "{{ razorpay_key_id }}" === "rzp_test_dummy") {
+            const overlay = document.getElementById('overlay');
+            const overlayText = document.getElementById('overlayText');
+
+            overlay.classList.add('show');
+            overlayText.textContent = 'Connecting to Payment Gateway...';
+
+            setTimeout(() => { overlayText.textContent = 'Verifying details...'; }, 1000);
+            setTimeout(() => { overlayText.textContent = 'Confirming order...'; }, 2000);
+            setTimeout(() => {
+                // Submit dummy IDs
+                document.getElementById('razorpay_payment_id').value = "pay_demo_" + Math.floor(Math.random() * 1000000);
+                document.getElementById('razorpay_order_id').value = "order_demo_" + Math.floor(Math.random() * 1000000);
+                document.getElementById('successForm').submit();
+            }, 3000);
+        } else {
+            var rzp1 = new Razorpay(options);
+            rzp1.on('payment.failed', function (response){
+                alert("Payment Failed: " + response.error.description);
+            });
+            rzp1.open();
+        }
+    };
 </script>
 {% endblock %}

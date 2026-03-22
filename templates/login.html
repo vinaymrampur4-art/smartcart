@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}SmartCart – Login{% endblock %}
+
+{% block content %}
+<div style="max-width:400px; margin: 40px auto;">
+    <div class="card payment-form-card">
+        <h2 style="font-family:'Syne',sans-serif;font-weight:800;font-size:1.8rem;margin-bottom:8px;">Welcome Back</h2>
+        <p style="color:var(--muted);font-size:0.9rem;margin-bottom:24px;">Login to your SmartCart account</p>
+        
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="flash-msg {{ 'flash-error' if category == 'error' else 'flash-success' }}">
+                {{ message }}
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <form method="POST" action="{{ url_for('login') }}">
+            <div style="margin-bottom:16px;">
+                <label style="display:block;font-size:0.8rem;font-weight:600;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.5px;">Username</label>
+                <input type="text" name="username" class="form-control" placeholder="Enter username" required>
+            </div>
+            <div style="margin-bottom:24px;">
+                <label style="display:block;font-size:0.8rem;font-weight:600;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.5px;">Password</label>
+                <input type="password" name="password" class="form-control" placeholder="••••••••" required>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">Login</button>
+        </form>
+        <p style="text-align:center;margin-top:20px;font-size:0.9rem;color:var(--muted);">
+            Don't have an account? <a href="{{ url_for('register') }}" style="color:var(--accent);text-decoration:none;">Register</a>
+        </p>
+    </div>
+</div>
+
+<style>
+.form-control {
+    width: 100%;background: rgba(0, 0, 0, 0.2);border: 1px solid var(--glass-border);color: var(--text);padding: 14px 16px;border-radius: 12px;font-size: 0.95rem;font-family: 'DM Sans', sans-serif;outline: none;transition: all 0.3s;
+}
+.form-control:focus {
+    border-color: var(--accent);box-shadow: 0 0 0 4px rgba(0, 229, 160, 0.15);background: rgba(0, 0, 0, 0.4);
+}
+.payment-form-card {
+    background: var(--glass-bg);backdrop-filter: blur(16px);-webkit-backdrop-filter: blur(16px);border: 1px solid var(--glass-border);border-radius: var(--radius);padding: 32px;box-shadow: var(--glass-shadow);
+}
+.flash-msg {
+    padding: 10px; border-radius: 8px; margin-bottom: 16px; font-size: 0.85rem;
+}
+.flash-error {
+    background: rgba(255,77,109,0.1); color: var(--danger); border: 1px solid rgba(255,77,109,0.3);
+}
+.flash-success {
+    background: rgba(0,229,160,0.1); color: var(--accent); border: 1px solid rgba(0,229,160,0.3);
+}
+</style>
+{% endblock %}

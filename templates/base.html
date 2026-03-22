@@ -119,16 +119,22 @@
             align-items: center;
         }
 
-        .nav-links a {
+        .nav-links a, .nav-links span {
             text-decoration: none;
             color: var(--text);
             font-size: 0.95rem;
-            padding: 8px 20px;
+            padding: 8px 16px;
             border-radius: 50px;
             transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
             font-weight: 500;
             background: transparent;
             border: 1px solid transparent;
+        }
+
+        .nav-links .user-badge {
+            color: var(--accent);
+            padding: 8px 10px;
+            font-weight: 700;
         }
 
         .nav-links a:hover {

@@ -167,19 +167,25 @@
     <div class="receipt-card">
         <div class="receipt-header">
             <h3>Receipt</h3>
-            <span class="receipt-id">#SC-{{ order_id }}</span>
+            <span class="receipt-id">#SC-{{ order.id }}</span>
         </div>
 
-        {% for item in cart %}
         <div class="receipt-item">
-            <span>{{ item.name }}</span>
-            <span>₹{{ item.price }}</span>
+            <span>Order ID</span>
+            <span style="font-size: 0.85rem; color: var(--muted);">{{ order.razorpay_order_id }}</span>
         </div>
-        {% endfor %}
+        <div class="receipt-item">
+            <span>Payment ID</span>
+            <span style="font-size: 0.85rem; color: var(--muted);">{{ order.razorpay_payment_id }}</span>
+        </div>
+        <div class="receipt-item">
+            <span>Status</span>
+            <span style="color: var(--accent); font-weight: 700;">{{ order.status }}</span>
+        </div>
 
         <div class="receipt-total">
             <span>Total Paid</span>
-            <span>₹{{ total }}</span>
+            <span>₹{{ order.total_amount }}</span>
         </div>
     </div>
 
