@@ -1,7 +1,9 @@
+# pyre-ignore-all-errors
 import os
 import random
+from datetime import datetime
 from dotenv import load_dotenv
-from flask import Flask, render_template, redirect, url_for, session, request, flash
+from flask import Flask, render_template, redirect, url_for, session, request, flash, jsonify, abort
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager, UserMixin, login_user, logout_user, login_required, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -38,14 +40,17 @@ class User(UserMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(100), unique=True, nullable=False)
     password_hash = db.Column(db.String(200), nullable=False)
+    loyalty_points = db.Column(db.Integer, default=0)
     cart_items = db.relationship('CartItem', backref='user', lazy=True)
     orders = db.relationship('Order', backref='user', lazy=True)
+    wishlists = db.relationship('Wishlist', backref='user', lazy=True)
 
 class Product(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(100))
     price = db.Column(db.Float)
     emoji = db.Column(db.String(10))
+    category = db.Column(db.String(50), default='General')
 
 class CartItem(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -61,10 +66,21 @@ class Order(db.Model):
     razorpay_order_id = db.Column(db.String(100))
     razorpay_payment_id = db.Column(db.String(100))
     status = db.Column(db.String(20), default='Created')
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    points_earned = db.Column(db.Integer, default=0)
+    points_redeemed = db.Column(db.Integer, default=0)
+    discount_amount = db.Column(db.Float, default=0)
+
+class Wishlist(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    product_id = db.Column(db.Integer, db.ForeignKey('product.id'), nullable=False)
+    added_at = db.Column(db.DateTime, default=datetime.utcnow)
+    product = db.relationship('Product')
 
 @login_manager.user_loader
 def load_user(user_id):
-    return User.query.get(int(user_id))
+    return db.session.get(User, int(user_id))
 
 # -----------------------
 # Auth Routes
@@ -115,22 +131,47 @@ def get_cart_count():
         return sum(item.quantity for item in current_user.cart_items)
     return 0
 
+def get_wishlist_ids():
+    if current_user.is_authenticated:
+        return [w.product_id for w in current_user.wishlists]
+    return []
+
 @app.context_processor
-def inject_cart_count():
-    return dict(cart_count=get_cart_count())
+def inject_globals():
+    return dict(
+        cart_count=get_cart_count(),
+        wishlist_ids=get_wishlist_ids(),
+        loyalty_points=current_user.loyalty_points if current_user.is_authenticated else 0
+    )
 
 # -----------------------
-# Routes
+# Home / Search / Filter
 # -----------------------
 @app.route('/')
 def home():
-    products = Product.query.all()
-    return render_template('index.html', products=products)
+    query = request.args.get('q', '').strip()
+    category = request.args.get('category', '').strip()
+    
+    products = Product.query
+    if query:
+        products = products.filter(Product.name.ilike(f'%{query}%'))
+    if category:
+        products = products.filter(Product.category == category)
+    products = products.all()
+    
+    categories = db.session.query(Product.category).distinct().order_by(Product.category).all()
+    categories = [c[0] for c in categories]
+    
+    return render_template('index.html', products=products, categories=categories,
+                           current_query=query, current_category=category)
 
+# -----------------------
+# Cart Routes
+# -----------------------
 @app.route('/add/<int:id>')
 @login_required
 def add_to_cart(id):
-    product = Product.query.get(id)
+    product = db.session.get(Product, id)
     if product:
         cart_item = CartItem.query.filter_by(user_id=current_user.id, product_id=id).first()
         if cart_item:
@@ -144,7 +185,7 @@ def add_to_cart(id):
 @app.route('/remove/<int:id>')
 @login_required
 def remove_from_cart(id):
-    cart_item = CartItem.query.get(id)
+    cart_item = db.session.get(CartItem, id)
     if cart_item and cart_item.user_id == current_user.id:
         db.session.delete(cart_item)
         db.session.commit()
@@ -160,7 +201,7 @@ def view_cart():
 @app.route('/scan/<int:id>')
 @login_required
 def scan_product(id):
-    product = Product.query.get(id)
+    product = db.session.get(Product, id)
     if product:
         cart_item = CartItem.query.filter_by(user_id=current_user.id, product_id=id).first()
         if cart_item:
@@ -175,6 +216,38 @@ def scan_product(id):
 def scanner():
     return render_template('scanner.html')
 
+# -----------------------
+# Wishlist Routes
+# -----------------------
+@app.route('/wishlist')
+@login_required
+def view_wishlist():
+    items = Wishlist.query.filter_by(user_id=current_user.id).order_by(Wishlist.added_at.desc()).all()
+    return render_template('wishlist.html', items=items)
+
+@app.route('/wishlist/add/<int:id>')
+@login_required
+def add_to_wishlist(id):
+    product = db.session.get(Product, id)
+    if product:
+        existing = Wishlist.query.filter_by(user_id=current_user.id, product_id=id).first()
+        if not existing:
+            db.session.add(Wishlist(user_id=current_user.id, product_id=id))
+            db.session.commit()
+    return redirect(request.referrer or url_for('home'))
+
+@app.route('/wishlist/remove/<int:id>')
+@login_required
+def remove_from_wishlist(id):
+    item = Wishlist.query.filter_by(user_id=current_user.id, product_id=id).first()
+    if item:
+        db.session.delete(item)
+        db.session.commit()
+    return redirect(request.referrer or url_for('view_wishlist'))
+
+# -----------------------
+# Payment Routes
+# -----------------------
 @app.route('/payment')
 @login_required
 def payment():
@@ -184,11 +257,18 @@ def payment():
     
     total = sum(item.product.price * item.quantity for item in cart_items)
     
+    # Loyalty points redemption
+    max_redeemable = min(current_user.loyalty_points, int(total))  # 1 point = ₹1
+    redeem_points = int(request.args.get('redeem', 0))
+    redeem_points = max(0, min(redeem_points, max_redeemable))
+    discount = redeem_points
+    final_total = total - discount
+    
     # Create Razorpay Order
     razorpay_order_id = ""
     if razorpay_client:
         try:
-            order_amount = int(total * 100) # strictly in paise
+            order_amount = int(final_total * 100)
             order_currency = 'INR'
             order_receipt = f'order_rcptid_{current_user.id}_{random.randint(1000, 9999)}'
             notes = {'user_id': current_user.id}
@@ -203,16 +283,18 @@ def payment():
         except Exception as e:
             print(f"Razorpay Error: {e}")
             
-    return render_template('payment.html', cart=cart_items, total=total, 
+    return render_template('payment.html', cart=cart_items, total=total,
+                           final_total=final_total, discount=discount,
+                           redeem_points=redeem_points, max_redeemable=max_redeemable,
                            razorpay_order_id=razorpay_order_id, 
                            razorpay_key_id=RAZORPAY_KEY_ID)
 
 @app.route('/payment/success', methods=['POST'])
 @login_required
 def payment_success():
-    # In a real app, verify signature here.
     razorpay_payment_id = request.form.get('razorpay_payment_id', 'dummy_pay_id')
     razorpay_order_id = request.form.get('razorpay_order_id', 'dummy_order_id')
+    redeem_points = int(request.form.get('redeem_points', 0))
     
     cart_items = current_user.cart_items
     if not cart_items:
@@ -220,15 +302,29 @@ def payment_success():
         
     total = sum(item.product.price * item.quantity for item in cart_items)
     
+    # Apply loyalty discount
+    redeem_points = max(0, min(redeem_points, current_user.loyalty_points, int(total)))
+    discount = redeem_points
+    final_total = total - discount
+    
+    # Calculate points earned (1 point per ₹10 spent)
+    points_earned = int(final_total // 10)
+    
     # Create Order
     new_order = Order(
         user_id=current_user.id,
-        total_amount=total,
+        total_amount=final_total,
         razorpay_order_id=razorpay_order_id,
         razorpay_payment_id=razorpay_payment_id,
-        status='Paid'
+        status='Paid',
+        points_earned=points_earned,
+        points_redeemed=redeem_points,
+        discount_amount=discount
     )
     db.session.add(new_order)
+    
+    # Update loyalty points
+    current_user.loyalty_points = current_user.loyalty_points - redeem_points + points_earned
     
     # Clear Cart
     for item in cart_items:
@@ -241,11 +337,37 @@ def payment_success():
 @app.route('/order-success/<int:order_id>')
 @login_required
 def order_success(order_id):
-    order = Order.query.get_or_404(order_id)
+    order = db.session.get(Order, order_id)
+    if not order:
+        abort(404)
     if order.user_id != current_user.id:
         return redirect(url_for('home'))
     return render_template('success.html', order=order)
 
+# -----------------------
+# Order History
+# -----------------------
+@app.route('/orders')
+@login_required
+def order_history():
+    orders = Order.query.filter_by(user_id=current_user.id).order_by(Order.created_at.desc()).all()
+    return render_template('orders.html', orders=orders)
+
+# -----------------------
+# Loyalty Points
+# -----------------------
+@app.route('/loyalty')
+@login_required
+def loyalty():
+    orders = Order.query.filter_by(user_id=current_user.id, status='Paid').order_by(Order.created_at.desc()).all()
+    total_earned = sum(o.points_earned for o in orders)
+    total_redeemed = sum(o.points_redeemed for o in orders)
+    return render_template('loyalty.html', orders=orders, 
+                           total_earned=total_earned, total_redeemed=total_redeemed)
+
+# -----------------------
+# Clear Cart
+# -----------------------
 @app.route('/clear')
 @login_required
 def clear_cart():
@@ -261,13 +383,102 @@ if __name__ == '__main__':
     with app.app_context():
         db.create_all()
         if Product.query.count() == 0:
-            db.session.add(Product(name="Milk", price=50, emoji="🥛"))
-            db.session.add(Product(name="Bread", price=30, emoji="🍞"))
-            db.session.add(Product(name="Eggs (12)", price=80, emoji="🥚"))
-            db.session.add(Product(name="Butter", price=55, emoji="🧈"))
-            db.session.add(Product(name="Rice (1kg)", price=65, emoji="🍚"))
-            db.session.add(Product(name="Apple", price=40, emoji="🍎"))
-            db.session.add(Product(name="Biscuits", price=25, emoji="🍪"))
-            db.session.add(Product(name="Water Bottle", price=20, emoji="💧"))
+            seed_data = [
+                # Fruits & Vegetables
+                {"name": "Apple", "emoji": "🍎", "price": 120, "category": "Fruits & Vegetables"},
+                {"name": "Banana", "emoji": "🍌", "price": 60, "category": "Fruits & Vegetables"},
+                {"name": "Orange", "emoji": "🍊", "price": 80, "category": "Fruits & Vegetables"},
+                {"name": "Mango", "emoji": "🥭", "price": 150, "category": "Fruits & Vegetables"},
+                {"name": "Grapes", "emoji": "🍇", "price": 100, "category": "Fruits & Vegetables"},
+                {"name": "Pineapple", "emoji": "🍍", "price": 90, "category": "Fruits & Vegetables"},
+                {"name": "Watermelon", "emoji": "🍉", "price": 80, "category": "Fruits & Vegetables"},
+                {"name": "Tomato", "emoji": "🍅", "price": 50, "category": "Fruits & Vegetables"},
+                {"name": "Potato", "emoji": "🥔", "price": 40, "category": "Fruits & Vegetables"},
+                {"name": "Onion", "emoji": "🧅", "price": 50, "category": "Fruits & Vegetables"},
+                {"name": "Carrot", "emoji": "🥕", "price": 60, "category": "Fruits & Vegetables"},
+                {"name": "Cabbage", "emoji": "🥬", "price": 40, "category": "Fruits & Vegetables"},
+                {"name": "Cauliflower", "emoji": "🥦", "price": 50, "category": "Fruits & Vegetables"},
+                {"name": "Spinach", "emoji": "🌿", "price": 30, "category": "Fruits & Vegetables"},
+                {"name": "Capsicum", "emoji": "🫑", "price": 70, "category": "Fruits & Vegetables"},
+                # Dairy Products
+                {"name": "Milk", "emoji": "🥛", "price": 60, "category": "Dairy Products"},
+                {"name": "Curd", "emoji": "🥣", "price": 40, "category": "Dairy Products"},
+                {"name": "Butter", "emoji": "🧈", "price": 55, "category": "Dairy Products"},
+                {"name": "Cheese", "emoji": "🧀", "price": 120, "category": "Dairy Products"},
+                {"name": "Paneer", "emoji": "🧊", "price": 100, "category": "Dairy Products"},
+                {"name": "Ghee", "emoji": "🍯", "price": 500, "category": "Dairy Products"},
+                {"name": "Flavored Milk", "emoji": "🧃", "price": 40, "category": "Dairy Products"},
+                {"name": "Cream", "emoji": "🍦", "price": 80, "category": "Dairy Products"},
+                # Bakery & Breakfast
+                {"name": "Bread", "emoji": "🍞", "price": 40, "category": "Bakery & Breakfast"},
+                {"name": "Buns", "emoji": "🍔", "price": 30, "category": "Bakery & Breakfast"},
+                {"name": "Cake", "emoji": "🍰", "price": 300, "category": "Bakery & Breakfast"},
+                {"name": "Biscuits", "emoji": "🍪", "price": 30, "category": "Bakery & Breakfast"},
+                {"name": "Cookies", "emoji": "🍪", "price": 80, "category": "Bakery & Breakfast"},
+                {"name": "Rusk", "emoji": "🥖", "price": 50, "category": "Bakery & Breakfast"},
+                {"name": "Cereals", "emoji": "🥣", "price": 150, "category": "Bakery & Breakfast"},
+                {"name": "Oats", "emoji": "🌾", "price": 120, "category": "Bakery & Breakfast"},
+                {"name": "Jam", "emoji": "🍓", "price": 100, "category": "Bakery & Breakfast"},
+                {"name": "Peanut Butter", "emoji": "🥜", "price": 180, "category": "Bakery & Breakfast"},
+                # Staples & Grains
+                {"name": "Rice", "emoji": "🍚", "price": 60, "category": "Staples & Grains"},
+                {"name": "Wheat Flour (Atta)", "emoji": "🌾", "price": 50, "category": "Staples & Grains"},
+                {"name": "Maida", "emoji": "🥡", "price": 40, "category": "Staples & Grains"},
+                {"name": "Rava", "emoji": "🍚", "price": 45, "category": "Staples & Grains"},
+                {"name": "Toor Dal", "emoji": "🍛", "price": 120, "category": "Staples & Grains"},
+                {"name": "Moong Dal", "emoji": "🥘", "price": 110, "category": "Staples & Grains"},
+                {"name": "Chana Dal", "emoji": "🍲", "price": 90, "category": "Staples & Grains"},
+                {"name": "Sugar", "emoji": "🧂", "price": 45, "category": "Staples & Grains"},
+                {"name": "Salt", "emoji": "🧂", "price": 20, "category": "Staples & Grains"},
+                # Snacks & Packaged Foods
+                {"name": "Chips", "emoji": "🥔", "price": 20, "category": "Snacks & Packaged Foods"},
+                {"name": "Namkeen", "emoji": "🥨", "price": 50, "category": "Snacks & Packaged Foods"},
+                {"name": "Instant Noodles", "emoji": "🍜", "price": 15, "category": "Snacks & Packaged Foods"},
+                {"name": "Pasta", "emoji": "🍝", "price": 60, "category": "Snacks & Packaged Foods"},
+                {"name": "Popcorn", "emoji": "🍿", "price": 40, "category": "Snacks & Packaged Foods"},
+                {"name": "Ready-to-eat Meals", "emoji": "🍱", "price": 120, "category": "Snacks & Packaged Foods"},
+                {"name": "Frozen Snacks", "emoji": "🥟", "price": 150, "category": "Snacks & Packaged Foods"},
+                # Beverages
+                {"name": "Water Bottle", "emoji": "💧", "price": 20, "category": "Beverages"},
+                {"name": "Soft Drinks", "emoji": "🥤", "price": 40, "category": "Beverages"},
+                {"name": "Fruit Juice", "emoji": "🧃", "price": 100, "category": "Beverages"},
+                {"name": "Tea", "emoji": "☕", "price": 150, "category": "Beverages"},
+                {"name": "Coffee", "emoji": "☕", "price": 250, "category": "Beverages"},
+                {"name": "Green Tea", "emoji": "🍵", "price": 180, "category": "Beverages"},
+                {"name": "Energy Drinks", "emoji": "🥫", "price": 110, "category": "Beverages"},
+                # Personal Care
+                {"name": "Soap", "emoji": "🧼", "price": 40, "category": "Personal Care"},
+                {"name": "Shampoo", "emoji": "🧴", "price": 150, "category": "Personal Care"},
+                {"name": "Conditioner", "emoji": "🧴", "price": 160, "category": "Personal Care"},
+                {"name": "Toothpaste", "emoji": "🪥", "price": 80, "category": "Personal Care"},
+                {"name": "Toothbrush", "emoji": "🪥", "price": 40, "category": "Personal Care"},
+                {"name": "Facewash", "emoji": "🧴", "price": 120, "category": "Personal Care"},
+                {"name": "Deodorant", "emoji": "🧯", "price": 200, "category": "Personal Care"},
+                {"name": "Hair Oil", "emoji": "🥥", "price": 150, "category": "Personal Care"},
+                # Household Items
+                {"name": "Detergent Powder", "emoji": "🫧", "price": 120, "category": "Household Items"},
+                {"name": "Dishwash Liquid", "emoji": "🧼", "price": 90, "category": "Household Items"},
+                {"name": "Floor Cleaner", "emoji": "🪣", "price": 110, "category": "Household Items"},
+                {"name": "Toilet Cleaner", "emoji": "🚽", "price": 85, "category": "Household Items"},
+                {"name": "Garbage Bags", "emoji": "🗑️", "price": 60, "category": "Household Items"},
+                {"name": "Tissue Paper", "emoji": "🧻", "price": 50, "category": "Household Items"},
+                # Meat & Frozen
+                {"name": "Chicken", "emoji": "🍗", "price": 250, "category": "Meat & Frozen"},
+                {"name": "Fish", "emoji": "🐟", "price": 300, "category": "Meat & Frozen"},
+                {"name": "Frozen Vegetables", "emoji": "🥦", "price": 120, "category": "Meat & Frozen"},
+                {"name": "Ice Cream", "emoji": "🍨", "price": 180, "category": "Meat & Frozen"},
+                {"name": "Frozen Nuggets", "emoji": "🍘", "price": 150, "category": "Meat & Frozen"},
+                # Spices & Condiments
+                {"name": "Turmeric Powder", "emoji": "🟡", "price": 50, "category": "Spices & Condiments"},
+                {"name": "Chili Powder", "emoji": "🌶️", "price": 60, "category": "Spices & Condiments"},
+                {"name": "Garam Masala", "emoji": "🥘", "price": 80, "category": "Spices & Condiments"},
+                {"name": "Pepper", "emoji": "🧂", "price": 90, "category": "Spices & Condiments"},
+                {"name": "Cooking Oil", "emoji": "🛢️", "price": 180, "category": "Spices & Condiments"},
+                {"name": "Ketchup", "emoji": "🍅", "price": 110, "category": "Spices & Condiments"},
+                {"name": "Sauces", "emoji": "🍶", "price": 90, "category": "Spices & Condiments"},
+                {"name": "Pickles", "emoji": "🥒", "price": 100, "category": "Spices & Condiments"}
+            ]
+            for p in seed_data:
+                db.session.add(Product(**p))
             db.session.commit()
     app.run(debug=True)

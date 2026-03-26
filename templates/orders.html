@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block title %}SmartCart – Order History{% endblock %}
+
+{% block extra_head %}
+<style>
+    .orders-list {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .order-card {
+        background: var(--glass-bg);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border: 1px solid var(--glass-border);
+        border-radius: 16px;
+        padding: 24px 28px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        transition: all 0.3s;
+        animation: fadeIn 0.4s ease both;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        flex-wrap: wrap;
+    }
+
+    .order-card:hover {
+        border-color: var(--glass-border-light);
+        background: var(--glass-bg-hover);
+        transform: translateX(4px);
+    }
+
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(8px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .order-card:nth-child(1) { animation-delay: 0.05s; }
+    .order-card:nth-child(2) { animation-delay: 0.1s; }
+    .order-card:nth-child(3) { animation-delay: 0.15s; }
+    .order-card:nth-child(4) { animation-delay: 0.2s; }
+    .order-card:nth-child(5) { animation-delay: 0.25s; }
+
+    .order-info { display: flex; flex-direction: column; gap: 6px; }
+    .order-id {
+        font-family: 'Syne', sans-serif;
+        font-weight: 700;
+        font-size: 1.05rem;
+    }
+    .order-date { font-size: 0.85rem; color: var(--muted); }
+    .order-meta { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+
+    .status-tag {
+        display: inline-block;
+        padding: 4px 12px;
+        border-radius: 50px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    .status-paid {
+        background: rgba(0, 229, 160, 0.15);
+        color: var(--accent);
+        border: 1px solid rgba(0, 229, 160, 0.3);
+    }
+    .status-created {
+        background: rgba(255, 209, 102, 0.15);
+        color: var(--warning);
+        border: 1px solid rgba(255, 209, 102, 0.3);
+    }
+
+    .order-amount {
+        font-family: 'Syne', sans-serif;
+        font-weight: 800;
+        font-size: 1.3rem;
+        color: var(--accent);
+        text-align: right;
+    }
+
+    .order-points {
+        font-size: 0.8rem;
+        color: var(--warning);
+        margin-top: 4px;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 80px 20px;
+        color: var(--muted);
+    }
+    .empty-state .icon { font-size: 3rem; margin-bottom: 16px; }
+    .empty-state h3 {
+        font-family: 'Syne', sans-serif;
+        color: var(--text);
+        margin-bottom: 8px;
+    }
+
+    .stats-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+        gap: 14px;
+        margin-bottom: 32px;
+    }
+
+    .stat-card {
+        background: var(--glass-bg);
+        backdrop-filter: blur(16px);
+        border: 1px solid var(--glass-border);
+        border-radius: 16px;
+        padding: 20px;
+        text-align: center;
+    }
+    .stat-card .stat-value {
+        font-family: 'Syne', sans-serif;
+        font-weight: 800;
+        font-size: 1.5rem;
+        color: var(--accent);
+    }
+    .stat-card .stat-label {
+        font-size: 0.78rem;
+        color: var(--muted);
+        margin-top: 4px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Order History</h1>
+    <p>View all your past purchases</p>
+</div>
+
+{% if orders %}
+<div class="stats-row">
+    <div class="stat-card">
+        <div class="stat-value">{{ orders|length }}</div>
+        <div class="stat-label">Total Orders</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">₹{{ orders|sum(attribute='total_amount')|round(0)|int }}</div>
+        <div class="stat-label">Total Spent</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">{{ orders|sum(attribute='points_earned') }}</div>
+        <div class="stat-label">Points Earned</div>
+    </div>
+</div>
+
+<div class="orders-list">
+    {% for order in orders %}
+    <div class="order-card">
+        <div class="order-info">
+            <div class="order-id">🧾 Order #SC-{{ order.id }}</div>
+            <div class="order-date">
+                {{ order.created_at.strftime('%d %b %Y, %I:%M %p') if order.created_at else 'N/A' }}
+            </div>
+            <div class="order-meta">
+                <span class="status-tag {% if order.status == 'Paid' %}status-paid{% else %}status-created{% endif %}">
+                    {{ order.status }}
+                </span>
+                {% if order.points_redeemed > 0 %}
+                <span style="font-size:0.78rem; color:var(--warning);">🎁 Redeemed {{ order.points_redeemed }} pts</span>
+                {% endif %}
+            </div>
+        </div>
+        <div>
+            <div class="order-amount">₹{{ order.total_amount|round(0)|int }}</div>
+            {% if order.points_earned > 0 %}
+            <div class="order-points">+{{ order.points_earned }} ⭐ earned</div>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+    <div class="icon">📦</div>
+    <h3>No orders yet</h3>
+    <p>Start shopping and your order history will appear here.</p>
+    <br>
+    <a href="/" class="btn btn-primary">🛍️ Browse Products</a>
+</div>
+{% endif %}
+{% endblock %}

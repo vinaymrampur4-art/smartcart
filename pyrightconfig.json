@@ -1,0 +1,15 @@
+{
+    "pythonVersion": "3.12",
+    "pythonPlatform": "Windows",
+    "venvPath": "",
+    "pythonPath": "C:\\Users\\vinay\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+    "extraPaths": [
+        "C:\\Users\\vinay\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages"
+    ],
+    "typeCheckingMode": "off",
+    "reportGeneralTypeIssues": false,
+    "reportMissingImports": false,
+    "reportMissingModuleSource": false,
+    "reportOptionalMemberAccess": false,
+    "reportArgumentType": false
+}

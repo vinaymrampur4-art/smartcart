@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+{% block title %}SmartCart – Loyalty Points{% endblock %}
+
+{% block extra_head %}
+<style>
+    .loyalty-hero {
+        text-align: center;
+        margin-bottom: 40px;
+    }
+
+    .points-display {
+        background: var(--glass-bg);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid var(--glass-border);
+        border-radius: var(--radius);
+        padding: 48px 32px;
+        margin: 0 auto 32px;
+        max-width: 420px;
+        box-shadow: var(--glass-shadow);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .points-display::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        left: -50%;
+        width: 200%;
+        height: 200%;
+        background: radial-gradient(circle, rgba(255, 209, 102, 0.08), transparent 60%);
+        animation: shimmer 4s ease infinite;
+    }
+
+    @keyframes shimmer {
+        0%, 100% { transform: rotate(0deg); }
+        50% { transform: rotate(180deg); }
+    }
+
+    .points-icon { font-size: 3rem; margin-bottom: 12px; position: relative; }
+    .points-value {
+        font-family: 'Syne', sans-serif;
+        font-weight: 800;
+        font-size: 3.5rem;
+        color: var(--warning);
+        text-shadow: 0 0 20px rgba(255, 209, 102, 0.3);
+        position: relative;
+    }
+    .points-label {
+        font-size: 0.9rem;
+        color: var(--muted);
+        margin-top: 8px;
+        position: relative;
+    }
+
+    .stats-strip {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 14px;
+        margin-bottom: 40px;
+    }
+
+    .stat-box {
+        background: var(--glass-bg);
+        backdrop-filter: blur(16px);
+        border: 1px solid var(--glass-border);
+        border-radius: 16px;
+        padding: 22px;
+        text-align: center;
+    }
+    .stat-box .val {
+        font-family: 'Syne', sans-serif;
+        font-weight: 800;
+        font-size: 1.4rem;
+    }
+    .stat-box .lbl {
+        font-size: 0.78rem;
+        color: var(--muted);
+        margin-top: 4px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    .earned-val { color: var(--accent); }
+    .redeemed-val { color: var(--danger); }
+
+    .rules-card {
+        background: var(--glass-bg);
+        backdrop-filter: blur(16px);
+        border: 1px solid var(--glass-border);
+        border-radius: var(--radius);
+        padding: 28px;
+        margin-bottom: 32px;
+    }
+
+    .rules-card h3 {
+        font-family: 'Syne', sans-serif;
+        font-weight: 700;
+        font-size: 1.1rem;
+        margin-bottom: 16px;
+    }
+
+    .rule-item {
+        display: flex;
+        gap: 12px;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--glass-border);
+        font-size: 0.92rem;
+        align-items: center;
+    }
+    .rule-item:last-child { border-bottom: none; }
+    .rule-icon { font-size: 1.2rem; flex-shrink: 0; }
+    .rule-text { color: var(--muted); }
+    .rule-text strong { color: var(--text); }
+
+    .history-section h3 {
+        font-family: 'Syne', sans-serif;
+        font-weight: 700;
+        font-size: 0.78rem;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 16px;
+    }
+
+    .history-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 14px 18px;
+        background: var(--glass-bg);
+        border: 1px solid var(--glass-border);
+        border-radius: 12px;
+        margin-bottom: 8px;
+        font-size: 0.9rem;
+        transition: all 0.2s;
+    }
+    .history-item:hover {
+        border-color: var(--glass-border-light);
+        background: var(--glass-bg-hover);
+    }
+
+    .pts-earned { color: var(--accent); font-weight: 700; }
+    .pts-redeemed { color: var(--danger); font-weight: 700; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="loyalty-hero">
+    <div class="page-header" style="text-align:center;">
+        <h1>Loyalty Points</h1>
+        <p>Earn rewards with every purchase</p>
+    </div>
+
+    <div class="points-display">
+        <div class="points-icon">⭐</div>
+        <div class="points-value">{{ current_user.loyalty_points }}</div>
+        <div class="points-label">Available Points</div>
+    </div>
+</div>
+
+<div class="stats-strip">
+    <div class="stat-box">
+        <div class="val earned-val">{{ total_earned }}</div>
+        <div class="lbl">Total Earned</div>
+    </div>
+    <div class="stat-box">
+        <div class="val redeemed-val">{{ total_redeemed }}</div>
+        <div class="lbl">Total Redeemed</div>
+    </div>
+    <div class="stat-box">
+        <div class="val" style="color:var(--warning);">₹{{ current_user.loyalty_points }}</div>
+        <div class="lbl">Savings Available</div>
+    </div>
+</div>
+
+<div class="rules-card">
+    <h3>How It Works</h3>
+    <div class="rule-item">
+        <span class="rule-icon">🛒</span>
+        <span class="rule-text"><strong>Earn 1 point</strong> for every ₹10 spent on purchases</span>
+    </div>
+    <div class="rule-item">
+        <span class="rule-icon">💰</span>
+        <span class="rule-text"><strong>1 point = ₹1 discount</strong> — redeem at checkout</span>
+    </div>
+    <div class="rule-item">
+        <span class="rule-icon">🎁</span>
+        <span class="rule-text">Points are <strong>automatically credited</strong> after every successful payment</span>
+    </div>
+    <div class="rule-item">
+        <span class="rule-icon">♾️</span>
+        <span class="rule-text">Points <strong>never expire</strong> — use them anytime</span>
+    </div>
+</div>
+
+{% if orders %}
+<div class="history-section">
+    <h3>Points Activity</h3>
+    {% for order in orders %}
+    <div class="history-item">
+        <div>
+            <div style="font-weight:500;">Order #SC-{{ order.id }}</div>
+            <div style="font-size:0.78rem; color:var(--muted);">
+                {{ order.created_at.strftime('%d %b %Y') if order.created_at else 'N/A' }}
+            </div>
+        </div>
+        <div style="text-align:right;">
+            {% if order.points_earned > 0 %}
+            <div class="pts-earned">+{{ order.points_earned }} earned</div>
+            {% endif %}
+            {% if order.points_redeemed > 0 %}
+            <div class="pts-redeemed">-{{ order.points_redeemed }} redeemed</div>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<div style="text-align:center; margin-top:32px;">
+    <a href="/" class="btn btn-primary">🛍️ Shop & Earn Points</a>
+</div>
+{% endblock %}

@@ -18,22 +18,16 @@
         }
 
         :root {
-            /* Liquid Glass Palette */
             --bg-base: #0a0a0c;
-            /* Accent colors for the animated background blobs */
             --blob-1: #00e5a0;
             --blob-2: #00b37a;
             --blob-3: #ff4d6d;
             --blob-4: #4361ee;
-
-            /* Glassmorphism surfaces */
             --glass-bg: rgba(255, 255, 255, 0.04);
             --glass-bg-hover: rgba(255, 255, 255, 0.08);
             --glass-border: rgba(255, 255, 255, 0.1);
             --glass-border-light: rgba(255, 255, 255, 0.2);
             --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
-
-            /* UI Colors */
             --accent: #00e5a0;
             --accent2: #00b37a;
             --text: #f8f9fa;
@@ -52,7 +46,6 @@
             overflow-x: hidden;
         }
 
-        /* Animated Mesh Background */
         .bg-mesh {
             position: fixed;
             top: 0;
@@ -69,17 +62,9 @@
         }
 
         @keyframes bgMorph {
-            0% {
-                transform: scale(1);
-            }
-
-            50% {
-                transform: scale(1.05) translate(2%, 2%);
-            }
-
-            100% {
-                transform: scale(1) translate(-2%, -2%);
-            }
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05) translate(2%, 2%); }
+            100% { transform: scale(1) translate(-2%, -2%); }
         }
 
         /* NAV */
@@ -96,6 +81,7 @@
             top: 0;
             z-index: 100;
             box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+            gap: 12px;
         }
 
         .nav-logo {
@@ -106,29 +92,29 @@
             text-decoration: none;
             letter-spacing: -0.5px;
             text-shadow: 0 0 10px rgba(0, 229, 160, 0.4);
+            flex-shrink: 0;
         }
 
-        .nav-logo span {
-            color: var(--text);
-            text-shadow: none;
-        }
+        .nav-logo span { color: var(--text); text-shadow: none; }
 
         .nav-links {
             display: flex;
-            gap: 12px;
+            gap: 6px;
             align-items: center;
+            flex-wrap: wrap;
         }
 
         .nav-links a, .nav-links span {
             text-decoration: none;
             color: var(--text);
-            font-size: 0.95rem;
-            padding: 8px 16px;
+            font-size: 0.88rem;
+            padding: 8px 14px;
             border-radius: 50px;
             transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
             font-weight: 500;
             background: transparent;
             border: 1px solid transparent;
+            white-space: nowrap;
         }
 
         .nav-links .user-badge {
@@ -156,7 +142,7 @@
             transform: translateY(-1px);
         }
 
-        .cart-badge {
+        .cart-badge, .points-badge {
             position: absolute;
             top: -6px;
             right: -6px;
@@ -173,6 +159,11 @@
             box-shadow: 0 0 10px rgba(0, 229, 160, 0.5);
         }
 
+        .points-badge {
+            background: var(--warning);
+            box-shadow: 0 0 10px rgba(255, 209, 102, 0.5);
+        }
+
         /* MAIN */
         main {
             padding: 40px;
@@ -182,11 +173,7 @@
             z-index: 1;
         }
 
-        /* PAGE HEADER */
-        .page-header {
-            margin-bottom: 40px;
-        }
-
+        .page-header { margin-bottom: 40px; }
         .page-header h1 {
             font-family: 'Syne', sans-serif;
             font-weight: 800;
@@ -195,7 +182,6 @@
             line-height: 1.1;
             text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
         }
-
         .page-header p {
             color: var(--muted);
             margin-top: 10px;
@@ -227,38 +213,28 @@
             color: #000;
             box-shadow: 0 4px 15px rgba(0, 229, 160, 0.3);
         }
-
         .btn-primary::before {
             content: '';
             position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
+            top: 0; left: 0; right: 0; bottom: 0;
             background: linear-gradient(135deg, rgba(255, 255, 255, 0.2), transparent);
             z-index: -1;
             border-radius: 50px;
             opacity: 0;
             transition: opacity 0.3s;
         }
-
         .btn-primary:hover {
             transform: translateY(-2px);
             box-shadow: 0 8px 25px rgba(0, 229, 160, 0.4);
         }
-
-        .btn-primary:hover::before {
-            opacity: 1;
-        }
+        .btn-primary:hover::before { opacity: 1; }
 
         .btn-ghost {
             background: var(--glass-bg);
             color: var(--text);
             border: 1px solid var(--glass-border);
             backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
         }
-
         .btn-ghost:hover {
             background: var(--glass-bg-hover);
             border-color: var(--glass-border-light);
@@ -272,13 +248,18 @@
             border: 1px solid rgba(255, 77, 109, 0.3);
             backdrop-filter: blur(12px);
         }
-
         .btn-danger:hover {
             background: rgba(255, 77, 109, 0.2);
             box-shadow: 0 4px 15px rgba(255, 77, 109, 0.2);
         }
 
-        /* CARD (Glassmorphism base) */
+        .btn-sm {
+            padding: 8px 16px;
+            font-size: 0.82rem;
+            border-radius: 10px;
+        }
+
+        /* CARD */
         .card {
             background: var(--glass-bg);
             backdrop-filter: blur(16px);
@@ -291,7 +272,6 @@
             position: relative;
             overflow: hidden;
         }
-
         .card::before {
             content: '';
             position: absolute;
@@ -303,16 +283,12 @@
             transform: skewX(-20deg);
             transition: left 0.5s;
         }
-
         .card:hover {
             border-color: var(--glass-border-light);
             transform: translateY(-4px);
             background: var(--glass-bg-hover);
         }
-
-        .card:hover::before {
-            left: 200%;
-        }
+        .card:hover::before { left: 200%; }
 
         /* TAG */
         .tag {
@@ -336,7 +312,6 @@
             right: 30px;
             background: rgba(10, 10, 12, 0.8);
             backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
             border: 1px solid var(--accent);
             color: var(--text);
             padding: 16px 24px;
@@ -350,29 +325,16 @@
         }
 
         @keyframes slideUp {
-            from {
-                transform: translateY(40px) scale(0.9);
-                opacity: 0;
-            }
-
-            to {
-                transform: translateY(0) scale(1);
-                opacity: 1;
-            }
+            from { transform: translateY(40px) scale(0.9); opacity: 0; }
+            to { transform: translateY(0) scale(1); opacity: 1; }
         }
 
         @media (max-width: 600px) {
-            nav {
-                padding: 14px 24px;
-            }
-
-            main {
-                padding: 30px 20px;
-            }
-
-            .page-header h1 {
-                font-size: 2rem;
-            }
+            nav { padding: 14px 16px; flex-wrap: wrap; }
+            main { padding: 30px 20px; }
+            .page-header h1 { font-size: 2rem; }
+            .nav-links { gap: 4px; }
+            .nav-links a, .nav-links span { padding: 6px 10px; font-size: 0.8rem; }
         }
     </style>
     {% block extra_head %}{% endblock %}
@@ -384,12 +346,27 @@
         <a href="/" class="nav-logo">Smart<span>Cart</span></a>
         <div class="nav-links">
             <a href="/scanner">📷 Scan</a>
-            <a href="/cart" class="cart-btn" style="position:relative;">
-                🛒 Cart
-                {% if cart_count is defined and cart_count > 0 %}
-                <span class="cart-badge">{{ cart_count }}</span>
-                {% endif %}
-            </a>
+            {% if current_user.is_authenticated %}
+                <a href="/wishlist">❤️ Wishlist</a>
+                <a href="/orders">📦 Orders</a>
+                <a href="/loyalty" style="position:relative;">
+                    ⭐ Points
+                    {% if loyalty_points > 0 %}
+                    <span class="points-badge">{{ loyalty_points }}</span>
+                    {% endif %}
+                </a>
+                <a href="/cart" class="cart-btn" style="position:relative;">
+                    🛒 Cart
+                    {% if cart_count is defined and cart_count > 0 %}
+                    <span class="cart-badge">{{ cart_count }}</span>
+                    {% endif %}
+                </a>
+                <span class="user-badge">👤 {{ current_user.username }}</span>
+                <a href="/logout">Logout</a>
+            {% else %}
+                <a href="/login">Login</a>
+                <a href="/register" class="btn btn-primary btn-sm">Register</a>
+            {% endif %}
         </div>
     </nav>
 

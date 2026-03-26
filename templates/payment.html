@@ -13,12 +13,9 @@
     }
 
     @media (max-width: 750px) {
-        .payment-layout {
-            grid-template-columns: 1fr;
-        }
+        .payment-layout { grid-template-columns: 1fr; }
     }
 
-    /* Order summary panel */
     .order-panel {
         background: var(--glass-bg);
         backdrop-filter: blur(16px);
@@ -46,10 +43,7 @@
         border-bottom: 1px solid var(--glass-border);
         font-size: 0.95rem;
     }
-
-    .order-item:last-of-type {
-        border-bottom: none;
-    }
+    .order-item:last-of-type { border-bottom: none; }
 
     .order-total {
         display: flex;
@@ -61,12 +55,8 @@
         font-weight: 800;
         font-size: 1.25rem;
     }
+    .order-total span:last-child { color: var(--accent); }
 
-    .order-total span:last-child {
-        color: var(--accent);
-    }
-
-    /* Payment form */
     .payment-form-card {
         background: var(--glass-bg);
         backdrop-filter: blur(16px);
@@ -84,11 +74,65 @@
         letter-spacing: -0.5px;
         margin-bottom: 6px;
     }
-
     .payment-form-card p {
         color: var(--muted);
         font-size: 0.88rem;
         margin-bottom: 28px;
+    }
+
+    /* Loyalty Redemption */
+    .loyalty-section {
+        background: rgba(255, 209, 102, 0.06);
+        border: 1px solid rgba(255, 209, 102, 0.2);
+        border-radius: 16px;
+        padding: 20px;
+        margin-bottom: 24px;
+    }
+    .loyalty-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 12px;
+    }
+    .loyalty-header span {
+        font-family: 'Syne', sans-serif;
+        font-weight: 700;
+        font-size: 0.9rem;
+        color: var(--warning);
+    }
+    .loyalty-balance {
+        font-size: 0.82rem;
+        color: var(--muted);
+    }
+    .loyalty-slider-wrap {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+    }
+    .loyalty-slider {
+        flex: 1;
+        accent-color: var(--warning);
+        cursor: pointer;
+    }
+    .loyalty-val {
+        font-family: 'Syne', sans-serif;
+        font-weight: 700;
+        color: var(--warning);
+        min-width: 50px;
+        text-align: right;
+    }
+    .discount-line {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.88rem;
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 1px solid rgba(255,209,102,0.15);
+        color: var(--accent);
+        font-weight: 600;
+    }
+    .hidden-discount {
+        display: none !important;
     }
 
     .method-tabs {
@@ -97,7 +141,6 @@
         margin-bottom: 28px;
         flex-wrap: wrap;
     }
-
     .method-tab {
         flex: 1;
         min-width: 80px;
@@ -110,10 +153,9 @@
         font-weight: 500;
         cursor: pointer;
         text-align: center;
-        transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        transition: all 0.3s;
         font-family: 'DM Sans', sans-serif;
     }
-
     .method-tab.active {
         border-color: var(--accent);
         background: rgba(0, 229, 160, 0.15);
@@ -121,10 +163,7 @@
         box-shadow: 0 4px 15px rgba(0, 229, 160, 0.2);
     }
 
-    .form-group {
-        margin-bottom: 18px;
-    }
-
+    .form-group { margin-bottom: 18px; }
     .form-group label {
         display: block;
         font-size: 0.8rem;
@@ -147,7 +186,6 @@
         outline: none;
         transition: all 0.3s;
     }
-
     .form-control:focus {
         border-color: var(--accent);
         box-shadow: 0 0 0 4px rgba(0, 229, 160, 0.15);
@@ -169,22 +207,10 @@
         margin-top: 8px;
     }
 
-    /* UPI section */
-    .upi-section {
-        display: none;
-    }
-
-    .upi-section.shown {
-        display: block;
-    }
-
-    .card-section {
-        display: block;
-    }
-
-    .card-section.hidden {
-        display: none;
-    }
+    .upi-section { display: none; }
+    .upi-section.shown { display: block; }
+    .card-section { display: block; }
+    .card-section.hidden { display: none; }
 
     .upi-box {
         text-align: center;
@@ -194,43 +220,23 @@
         border: 1px dashed var(--glass-border-light);
         margin-bottom: 20px;
     }
+    .upi-box .upi-icon { font-size: 2.5rem; margin-bottom: 12px; }
+    .upi-id { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.1rem; color: var(--accent); margin-bottom: 6px; }
+    .upi-hint { color: var(--muted); font-size: 0.82rem; }
 
-    .upi-box .upi-icon {
-        font-size: 2.5rem;
-        margin-bottom: 12px;
-    }
-
-    .upi-id {
-        font-family: 'Syne', sans-serif;
-        font-weight: 700;
-        font-size: 1.1rem;
-        color: var(--accent);
-        margin-bottom: 6px;
-    }
-
-    .upi-hint {
-        color: var(--muted);
-        font-size: 0.82rem;
-    }
-
-    /* Processing overlay */
     .processing-overlay {
         display: none;
         position: fixed;
         inset: 0;
         background: rgba(10, 10, 12, 0.7);
         backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
         z-index: 1000;
         align-items: center;
         justify-content: center;
         flex-direction: column;
         gap: 24px;
     }
-
-    .processing-overlay.show {
-        display: flex;
-    }
+    .processing-overlay.show { display: flex; }
 
     .spinner {
         width: 56px;
@@ -239,14 +245,8 @@
         border-top-color: var(--accent);
         border-radius: 50%;
         animation: spin 0.8s cubic-bezier(0.5, 0.1, 0.5, 0.9) infinite;
-        box-shadow: 0 0 20px rgba(0, 229, 160, 0.2);
     }
-
-    @keyframes spin {
-        to {
-            transform: rotate(360deg);
-        }
-    }
+    @keyframes spin { to { transform: rotate(360deg); } }
 
     .processing-overlay p {
         color: var(--text);
@@ -276,8 +276,27 @@
 <div class="payment-layout">
     <!-- Payment Form -->
     <div class="payment-form-card">
-        <h2>Pay ₹{{ total }}</h2>
+        <h2>Pay ₹{{ final_total }}</h2>
         <p>Choose your preferred payment method</p>
+
+        <!-- Loyalty Points Redemption -->
+        {% if max_redeemable > 0 %}
+        <div class="loyalty-section" id="loyaltySection">
+            <div class="loyalty-header">
+                <span>⭐ Use Loyalty Points</span>
+                <span class="loyalty-balance">{{ current_user.loyalty_points }} pts available</span>
+            </div>
+            <div class="loyalty-slider-wrap">
+                <input type="range" class="loyalty-slider" id="loyaltySlider" 
+                       min="0" max="{{ max_redeemable }}" value="{{ redeem_points }}" step="1">
+                <span class="loyalty-val" id="loyaltyVal">{{ redeem_points }}</span>
+            </div>
+            <div class="discount-line{% if redeem_points == 0 %} hidden-discount{% endif %}" id="discountLine">
+                <span>Discount</span>
+                <span id="discountAmt">-₹{{ redeem_points }}</span>
+            </div>
+        </div>
+        {% endif %}
 
         <div class="method-tabs">
             <button class="method-tab active" onclick="switchMethod('card', this)">💳 Card</button>
@@ -343,7 +362,7 @@
         </div>
 
         <button class="btn btn-primary pay-btn" id="rzp-button1">
-            🔒 Pay ₹{{ total }}
+            🔒 Pay ₹<span id="payAmountBtn">{{ final_total }}</span>
         </button>
 
         <div class="secure-badge">
@@ -360,9 +379,15 @@
             <span>₹{{ item.product.price * item.quantity }}</span>
         </div>
         {% endfor %}
+        {% if discount > 0 %}
+        <div class="order-item" style="color:var(--accent);">
+            <span>⭐ Loyalty Discount</span>
+            <span>-₹{{ discount }}</span>
+        </div>
+        {% endif %}
         <div class="order-total">
             <span>Total</span>
-            <span>₹{{ total }}</span>
+            <span id="orderTotalDisplay">₹{{ final_total }}</span>
         </div>
     </div>
 </div>
@@ -378,21 +403,21 @@
     <input type="hidden" name="razorpay_payment_id" id="razorpay_payment_id">
     <input type="hidden" name="razorpay_order_id" id="razorpay_order_id">
     <input type="hidden" name="razorpay_signature" id="razorpay_signature">
+    <input type="hidden" name="redeem_points" id="redeemPointsInput" value="{{ redeem_points }}">
 </form>
 {% endblock %}
 
 {% block extra_scripts %}
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
-<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
-<script>
+<script data-total="{{ total }}">
+    const baseTotal = parseFloat(document.currentScript.getAttribute('data-total'));
+
     function switchMethod(method, btn) {
         document.querySelectorAll('.method-tab').forEach(t => t.classList.remove('active'));
         btn.classList.add('active');
-
         document.getElementById('cardSection').classList.add('hidden');
         document.getElementById('upiSection').classList.remove('shown');
         document.getElementById('netSection').classList.remove('shown');
-
         if (method === 'card') {
             document.getElementById('cardSection').classList.remove('hidden');
         } else if (method === 'upi') {
@@ -413,9 +438,29 @@
         el.value = v;
     }
 
+    // Loyalty slider logic
+    const slider = document.getElementById('loyaltySlider');
+    if (slider) {
+        slider.addEventListener('input', function() {
+            const pts = parseInt(this.value);
+            document.getElementById('loyaltyVal').textContent = pts;
+            document.getElementById('redeemPointsInput').value = pts;
+            const finalAmt = baseTotal - pts;
+            document.getElementById('payAmountBtn').textContent = finalAmt;
+            document.getElementById('orderTotalDisplay').textContent = '₹' + finalAmt;
+            const discountLine = document.getElementById('discountLine');
+            if (pts > 0) {
+                discountLine.style.display = 'flex';
+                document.getElementById('discountAmt').textContent = '-₹' + pts;
+            } else {
+                discountLine.style.display = 'none';
+            }
+        });
+    }
+
     var options = {
         "key": "{{ razorpay_key_id }}",
-        "amount": "{{ total * 100 }}", 
+        "amount": "{{ final_total * 100 }}", 
         "currency": "INR",
         "name": "SmartCart",
         "description": "SmartCheckout Order",
@@ -424,12 +469,9 @@
             document.getElementById('razorpay_payment_id').value = response.razorpay_payment_id;
             document.getElementById('razorpay_order_id').value = response.razorpay_order_id;
             document.getElementById('razorpay_signature').value = response.razorpay_signature;
-            
             const overlay = document.getElementById('overlay');
-            const overlayText = document.getElementById('overlayText');
             overlay.classList.add('show');
-            overlayText.textContent = 'Verifying payment...';
-            
+            document.getElementById('overlayText').textContent = 'Verifying payment...';
             document.getElementById('successForm').submit();
         },
         "prefill": {
@@ -443,18 +485,14 @@
     document.getElementById('rzp-button1').onclick = function(e){
         e.preventDefault();
         
-        // If dummy key or no order_id, simulate the flow beautifully
         if ("{{ razorpay_order_id }}" === "" || "{{ razorpay_key_id }}" === "rzp_test_dummy") {
             const overlay = document.getElementById('overlay');
             const overlayText = document.getElementById('overlayText');
-
             overlay.classList.add('show');
             overlayText.textContent = 'Connecting to Payment Gateway...';
-
             setTimeout(() => { overlayText.textContent = 'Verifying details...'; }, 1000);
             setTimeout(() => { overlayText.textContent = 'Confirming order...'; }, 2000);
             setTimeout(() => {
-                // Submit dummy IDs
                 document.getElementById('razorpay_payment_id').value = "pay_demo_" + Math.floor(Math.random() * 1000000);
                 document.getElementById('razorpay_order_id').value = "order_demo_" + Math.floor(Math.random() * 1000000);
                 document.getElementById('successForm').submit();

@@ -24,15 +24,8 @@
     }
 
     @keyframes popIn {
-        from {
-            transform: scale(0);
-            opacity: 0;
-        }
-
-        to {
-            transform: scale(1);
-            opacity: 1;
-        }
+        from { transform: scale(0); opacity: 0; }
+        to { transform: scale(1); opacity: 1; }
     }
 
     .success-wrapper h1 {
@@ -43,7 +36,6 @@
         margin-bottom: 10px;
         animation: fadeUp 0.5s 0.15s ease both;
     }
-
     .success-wrapper>p {
         color: var(--muted);
         font-size: 0.95rem;
@@ -52,15 +44,8 @@
     }
 
     @keyframes fadeUp {
-        from {
-            opacity: 0;
-            transform: translateY(10px);
-        }
-
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
     }
 
     .receipt-card {
@@ -82,7 +67,6 @@
         align-items: center;
         margin-bottom: 20px;
     }
-
     .receipt-header h3 {
         font-family: 'Syne', sans-serif;
         font-weight: 700;
@@ -91,7 +75,6 @@
         text-transform: uppercase;
         color: var(--muted);
     }
-
     .receipt-id {
         font-size: 0.75rem;
         color: var(--text);
@@ -117,17 +100,35 @@
         font-weight: 800;
         font-size: 1.2rem;
     }
+    .receipt-total span:last-child { color: var(--accent); }
 
-    .receipt-total span:last-child {
-        color: var(--accent);
+    /* Points Earned Banner */
+    .points-earned-banner {
+        background: rgba(255, 209, 102, 0.08);
+        border: 1px solid rgba(255, 209, 102, 0.25);
+        border-radius: 16px;
+        padding: 20px;
+        margin-bottom: 28px;
+        animation: fadeUp 0.5s 0.55s ease both;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
     }
+    .points-earned-banner .pts-icon { font-size: 2rem; }
+    .points-earned-banner .pts-text {
+        font-family: 'Syne', sans-serif;
+        font-weight: 700;
+    }
+    .points-earned-banner .pts-num { color: var(--warning); font-size: 1.3rem; }
+    .points-earned-banner .pts-sub { font-size: 0.82rem; color: var(--muted); font-weight: 400; }
 
     .success-actions {
         display: flex;
         gap: 12px;
         justify-content: center;
         flex-wrap: wrap;
-        animation: fadeUp 0.5s 0.45s ease both;
+        animation: fadeUp 0.5s 0.65s ease both;
     }
 
     .confetti-wrap {
@@ -137,7 +138,6 @@
         z-index: 0;
         overflow: hidden;
     }
-
     .confetti-piece {
         position: absolute;
         width: 8px;
@@ -146,12 +146,8 @@
         animation: confettiFall linear forwards;
         top: -20px;
     }
-
     @keyframes confettiFall {
-        to {
-            transform: translateY(110vh) rotate(720deg);
-            opacity: 0;
-        }
+        to { transform: translateY(110vh) rotate(720deg); opacity: 0; }
     }
 </style>
 {% endblock %}
@@ -163,6 +159,21 @@
     <div class="success-icon-wrap">✅</div>
     <h1>Order Confirmed!</h1>
     <p>Your payment was successful. Thank you for shopping with SmartCart!</p>
+
+    {% if order.points_earned > 0 or order.points_redeemed > 0 %}
+    <div class="points-earned-banner">
+        <div class="pts-icon">⭐</div>
+        <div class="pts-text">
+            {% if order.points_earned > 0 %}
+            <div class="pts-num">+{{ order.points_earned }} Points Earned!</div>
+            {% endif %}
+            {% if order.points_redeemed > 0 %}
+            <div class="pts-sub">🎁 {{ order.points_redeemed }} points redeemed (₹{{ order.points_redeemed }} off)</div>
+            {% endif %}
+            <div class="pts-sub">Your balance: {{ current_user.loyalty_points }} points</div>
+        </div>
+    </div>
+    {% endif %}
 
     <div class="receipt-card">
         <div class="receipt-header">
@@ -182,6 +193,12 @@
             <span>Status</span>
             <span style="color: var(--accent); font-weight: 700;">{{ order.status }}</span>
         </div>
+        {% if order.discount_amount > 0 %}
+        <div class="receipt-item">
+            <span>Loyalty Discount</span>
+            <span style="color: var(--accent);">-₹{{ order.discount_amount|round(0)|int }}</span>
+        </div>
+        {% endif %}
 
         <div class="receipt-total">
             <span>Total Paid</span>
@@ -191,17 +208,16 @@
 
     <div class="success-actions">
         <a href="/" class="btn btn-primary">🛍️ Shop Again</a>
-        <a href="/scanner" class="btn btn-ghost">📷 Scan More</a>
+        <a href="/orders" class="btn btn-ghost">📦 Order History</a>
+        <a href="/loyalty" class="btn btn-ghost">⭐ View Points</a>
     </div>
 </div>
 {% endblock %}
 
 {% block extra_scripts %}
 <script>
-    // Confetti burst on load
     const colors = ['#00e5a0', '#ffd166', '#ff4d6d', '#a8e6cf', '#ffffff'];
     const container = document.getElementById('confetti');
-
     for (let i = 0; i < 60; i++) {
         const el = document.createElement('div');
         el.className = 'confetti-piece';

@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}SmartCart – Wishlist{% endblock %}
+
+{% block extra_head %}
+<style>
+    .wishlist-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 16px;
+    }
+
+    .wish-card {
+        background: var(--glass-bg);
+        border: 1px solid var(--glass-border);
+        border-radius: var(--radius);
+        padding: 28px 20px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        animation: fadeIn 0.4s ease both;
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        position: relative;
+    }
+
+    .wish-card:hover {
+        border-color: var(--glass-border-light);
+        transform: translateY(-6px);
+        box-shadow: 0 16px 40px rgba(0, 229, 160, 0.15);
+        background: var(--glass-bg-hover);
+    }
+
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(12px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .wish-card:nth-child(1) { animation-delay: 0.05s; }
+    .wish-card:nth-child(2) { animation-delay: 0.1s; }
+    .wish-card:nth-child(3) { animation-delay: 0.15s; }
+    .wish-card:nth-child(4) { animation-delay: 0.2s; }
+
+    .wish-emoji { font-size: 2.4rem; }
+    .wish-name { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.05rem; }
+    .wish-price { color: var(--accent); font-weight: 700; font-size: 1.1rem; font-family: 'Syne', sans-serif; }
+    .wish-date { font-size: 0.75rem; color: var(--muted); }
+
+    .wish-actions {
+        display: flex;
+        gap: 8px;
+        margin-top: auto;
+    }
+
+    .wish-actions a {
+        flex: 1;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--glass-border);
+        color: var(--text);
+        padding: 10px 12px;
+        border-radius: 12px;
+        font-size: 0.82rem;
+        font-weight: 500;
+        text-decoration: none;
+        text-align: center;
+        transition: all 0.3s;
+        font-family: 'DM Sans', sans-serif;
+    }
+
+    .wish-actions .add-cart-btn:hover {
+        background: var(--accent);
+        color: #000;
+        border-color: var(--accent);
+    }
+
+    .wish-actions .remove-wish-btn:hover {
+        background: rgba(255,77,109,0.15);
+        color: var(--danger);
+        border-color: rgba(255,77,109,0.3);
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 80px 20px;
+        color: var(--muted);
+    }
+    .empty-state .icon { font-size: 3rem; margin-bottom: 16px; }
+    .empty-state h3 { font-family: 'Syne', sans-serif; color: var(--text); margin-bottom: 8px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Your Wishlist</h1>
+    <p>Products you've saved for later</p>
+</div>
+
+{% if items %}
+<div class="wishlist-grid">
+    {% for item in items %}
+    <div class="wish-card">
+        <div class="wish-emoji">{{ item.product.emoji or '🛍️' }}</div>
+        <div class="wish-name">{{ item.product.name }}</div>
+        <div class="wish-price">₹{{ item.product.price }}</div>
+        <div class="wish-date">Added {{ item.added_at.strftime('%d %b %Y') if item.added_at else '' }}</div>
+        <div class="wish-actions">
+            <a href="/add/{{ item.product.id }}" class="add-cart-btn">🛒 Add to Cart</a>
+            <a href="/wishlist/remove/{{ item.product.id }}" class="remove-wish-btn">✕ Remove</a>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+    <div class="icon">💝</div>
+    <h3>Your wishlist is empty</h3>
+    <p>Tap the heart icon on products to save them here.</p>
+    <br>
+    <a href="/" class="btn btn-primary">🛍️ Browse Products</a>
+</div>
+{% endif %}
+{% endblock %}
