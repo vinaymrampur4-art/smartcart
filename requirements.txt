@@ -6,3 +6,6 @@ razorpay
 qrcode[pil]
 pillow
 gunicorn
+scikit-learn
+numpy
+pandas

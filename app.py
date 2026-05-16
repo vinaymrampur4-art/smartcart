@@ -1,13 +1,20 @@
 # pyre-ignore-all-errors
 import os
 import random
-from datetime import datetime
+from datetime import datetime, timedelta
 from dotenv import load_dotenv
 from flask import Flask, render_template, redirect, url_for, session, request, flash, jsonify, abort
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager, UserMixin, login_user, logout_user, login_required, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
 import razorpay
+
+# ML imports
+try:
+    from ml_models import SalesForecaster, InventoryRiskPredictor, DynamicPricer, generate_synthetic_sales
+    ML_AVAILABLE = True
+except ImportError:
+    ML_AVAILABLE = False
 
 load_dotenv()
 
@@ -76,6 +83,15 @@ class Wishlist(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     product_id = db.Column(db.Integer, db.ForeignKey('product.id'), nullable=False)
     added_at = db.Column(db.DateTime, default=datetime.utcnow)
+    product = db.relationship('Product')
+
+class SalesRecord(db.Model):
+    """Synthetic + real sales history for ML models."""
+    id = db.Column(db.Integer, primary_key=True)
+    product_id = db.Column(db.Integer, db.ForeignKey('product.id'), nullable=False)
+    date = db.Column(db.Date, nullable=False)
+    quantity_sold = db.Column(db.Integer, default=0)
+    stock_level = db.Column(db.Integer, default=100)
     product = db.relationship('Product')
 
 @login_manager.user_loader
@@ -377,8 +393,144 @@ def clear_cart():
     return redirect(url_for('home'))
 
 # -----------------------
+# ML Dashboard
+# -----------------------
+@app.route('/ml-dashboard')
+@login_required
+def ml_dashboard():
+    products = Product.query.order_by(Product.category, Product.name).all()
+    return render_template('ml_dashboard.html', products=products, ml_available=ML_AVAILABLE)
+
+
+def _get_sales_for_product(product_id: int) -> list:
+    """Return sales records for a product (real DB records + cached synthetic)."""
+    from sqlalchemy import func
+    records = SalesRecord.query.filter_by(product_id=product_id).order_by(SalesRecord.date).all()
+    if records:
+        return [{'date': r.date, 'quantity_sold': r.quantity_sold} for r in records]
+    return []
+
+
+@app.route('/api/ml/forecast')
+@login_required
+def api_ml_forecast():
+    if not ML_AVAILABLE:
+        return jsonify({'error': 'ML libraries not installed'}), 503
+
+    product_id = request.args.get('product_id', 1, type=int)
+    product = db.session.get(Product, product_id)
+    if not product:
+        return jsonify({'error': 'Product not found'}), 404
+
+    records = _get_sales_for_product(product_id)
+    if not records:
+        # Fall back to synthetic data
+        records = generate_synthetic_sales(product_id, product.price)
+
+    forecaster = SalesForecaster(n_forecast=7)
+    forecaster.fit(records)
+    forecast = forecaster.predict()
+    historical = forecaster.get_historical_summary(records, days=14)
+
+    return jsonify({
+        'product_id': product_id,
+        'product_name': product.name,
+        'historical': historical,
+        'forecast': forecast,
+    })
+
+
+@app.route('/api/ml/inventory')
+@login_required
+def api_ml_inventory():
+    if not ML_AVAILABLE:
+        return jsonify({'error': 'ML libraries not installed'}), 503
+
+    products = Product.query.order_by(Product.name).all()
+    predictor = InventoryRiskPredictor()
+    results = []
+
+    for p in products:
+        records = _get_sales_for_product(p.id)
+        if not records:
+            records = generate_synthetic_sales(p.id, p.price)
+        # Synthetic stock level: deterministic based on product id
+        stock_level = SalesRecord.query.filter_by(product_id=p.id).order_by(
+            SalesRecord.date.desc()).first()
+        current_stock = stock_level.stock_level if stock_level else (50 + (p.id * 17) % 150)
+        risk = predictor.predict(p.id, p.name, records, current_stock)
+        risk['category'] = p.category
+        risk['emoji'] = p.emoji
+        results.append(risk)
+
+    # Sort by risk severity
+    risk_order = {'Critical': 0, 'High': 1, 'Medium': 2, 'Low': 3}
+    results.sort(key=lambda x: risk_order.get(x['risk_level'], 4))
+    return jsonify(results)
+
+
+@app.route('/api/ml/pricing')
+@login_required
+def api_ml_pricing():
+    if not ML_AVAILABLE:
+        return jsonify({'error': 'ML libraries not installed'}), 503
+
+    products = Product.query.order_by(Product.name).all()
+    predictor = InventoryRiskPredictor()
+    pricer = DynamicPricer()
+    results = []
+
+    for p in products:
+        records = _get_sales_for_product(p.id)
+        if not records:
+            records = generate_synthetic_sales(p.id, p.price)
+        stock_rec = SalesRecord.query.filter_by(product_id=p.id).order_by(
+            SalesRecord.date.desc()).first()
+        current_stock = stock_rec.stock_level if stock_rec else (50 + (p.id * 17) % 150)
+        inv = predictor.predict(p.id, p.name, records, current_stock)
+        pricing = pricer.recommend(
+            p.id, p.name, p.price, records, current_stock,
+            avg_daily_demand=inv['avg_daily_demand']
+        )
+        pricing['category'] = p.category
+        pricing['emoji'] = p.emoji
+        results.append(pricing)
+
+    results.sort(key=lambda x: abs(x['adjustment_pct']), reverse=True)
+    return jsonify(results)
+
+# -----------------------
 # Run App
 # -----------------------
+def _seed_sales_records():
+    """Seed 90 days of synthetic sales history if table is empty."""
+    if not ML_AVAILABLE:
+        return
+    if SalesRecord.query.count() > 0:
+        return
+    products = Product.query.all()
+    today = datetime.now().date()
+    start_date = today - timedelta(days=90)
+    for p in products:
+        records = generate_synthetic_sales(p.id, p.price, days=90)
+        # Assign realistic stock levels
+        base_stock = 50 + (p.id * 17) % 150
+        for i, rec in enumerate(records):
+            # Stock depletes over time then restocks periodically
+            restock = 200 if i % 30 == 0 else 0
+            depletion = rec['quantity_sold']
+            base_stock = max(5, base_stock + restock - depletion)
+            sr = SalesRecord(
+                product_id=p.id,
+                date=rec['date'],
+                quantity_sold=rec['quantity_sold'],
+                stock_level=base_stock
+            )
+            db.session.add(sr)
+    db.session.commit()
+    print(f"[ML] Seeded sales records for {len(products)} products.")
+
+
 if __name__ == '__main__':
     with app.app_context():
         db.create_all()
@@ -481,4 +633,5 @@ if __name__ == '__main__':
             for p in seed_data:
                 db.session.add(Product(**p))
             db.session.commit()
+        _seed_sales_records()
     app.run(debug=True)

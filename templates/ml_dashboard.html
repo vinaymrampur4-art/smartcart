@@ -1,0 +1,378 @@
+{% extends "base.html" %}
+{% block title %}AI Insights — SmartCart{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  .ml-hero { text-align:center; margin-bottom:40px; }
+  .ml-hero h1 { font-family:'Syne',sans-serif; font-weight:800; font-size:2.5rem; background:linear-gradient(135deg,#00e5a0,#4361ee); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  .ml-hero p { color:var(--muted); margin-top:10px; font-size:1.05rem; }
+
+  .tab-bar { display:flex; gap:8px; margin-bottom:32px; justify-content:center; flex-wrap:wrap; }
+  .tab-btn { padding:12px 28px; border-radius:50px; border:1px solid var(--glass-border); background:var(--glass-bg); color:var(--muted); font-weight:600; font-size:0.9rem; cursor:pointer; transition:all .3s; font-family:'DM Sans',sans-serif; }
+  .tab-btn.active { background:var(--accent); color:#000; border-color:var(--accent); box-shadow:0 0 20px rgba(0,229,160,.3); }
+  .tab-btn:hover:not(.active) { background:var(--glass-bg-hover); color:var(--text); }
+
+  .tab-panel { display:none; }
+  .tab-panel.active { display:block; animation:fadeIn .4s ease; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:none} }
+
+  /* Forecast */
+  .forecast-controls { display:flex; gap:12px; align-items:center; margin-bottom:24px; flex-wrap:wrap; }
+  .forecast-controls select { background:var(--glass-bg); border:1px solid var(--glass-border); color:var(--text); padding:10px 16px; border-radius:12px; font-size:.9rem; font-family:'DM Sans',sans-serif; cursor:pointer; min-width:220px; }
+  .chart-card { background:var(--glass-bg); border:1px solid var(--glass-border); border-radius:var(--radius); padding:28px; backdrop-filter:blur(16px); }
+  .chart-card h3 { font-family:'Syne',sans-serif; font-size:1.2rem; margin-bottom:6px; }
+  .chart-card p { color:var(--muted); font-size:.85rem; margin-bottom:20px; }
+  .chart-wrap { position:relative; height:320px; }
+  .forecast-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-top:20px; }
+  .fstat { background:rgba(0,229,160,.06); border:1px solid rgba(0,229,160,.15); border-radius:14px; padding:16px; text-align:center; }
+  .fstat .val { font-family:'Syne',sans-serif; font-size:1.6rem; font-weight:800; color:var(--accent); }
+  .fstat .lbl { font-size:.78rem; color:var(--muted); margin-top:4px; }
+
+  /* Inventory */
+  .inv-filters { display:flex; gap:8px; margin-bottom:24px; flex-wrap:wrap; }
+  .filter-btn { padding:8px 18px; border-radius:50px; border:1px solid var(--glass-border); background:var(--glass-bg); color:var(--muted); font-size:.82rem; font-weight:600; cursor:pointer; transition:all .25s; }
+  .filter-btn.active, .filter-btn:hover { color:var(--text); border-color:var(--glass-border-light); background:var(--glass-bg-hover); }
+  .filter-btn[data-risk="Critical"].active { border-color:#ff4d6d; color:#ff4d6d; }
+  .filter-btn[data-risk="High"].active { border-color:#ff9f43; color:#ff9f43; }
+  .filter-btn[data-risk="Medium"].active { border-color:#ffd166; color:#ffd166; }
+  .filter-btn[data-risk="Low"].active { border-color:#00e5a0; color:#00e5a0; }
+
+  .inv-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:16px; }
+  .inv-card { background:var(--glass-bg); border:1px solid var(--glass-border); border-radius:18px; padding:20px; backdrop-filter:blur(16px); transition:all .3s; }
+  .inv-card:hover { transform:translateY(-3px); background:var(--glass-bg-hover); }
+  .inv-card-top { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px; }
+  .inv-card-name { font-weight:700; font-size:1rem; }
+  .inv-card-cat { font-size:.75rem; color:var(--muted); margin-top:2px; }
+  .risk-badge { padding:4px 12px; border-radius:50px; font-size:.72rem; font-weight:800; letter-spacing:.5px; text-transform:uppercase; }
+  .risk-Critical { background:rgba(255,77,109,.15); color:#ff4d6d; border:1px solid rgba(255,77,109,.3); }
+  .risk-High { background:rgba(255,159,67,.15); color:#ff9f43; border:1px solid rgba(255,159,67,.3); }
+  .risk-Medium { background:rgba(255,209,102,.15); color:#ffd166; border:1px solid rgba(255,209,102,.3); }
+  .risk-Low { background:rgba(0,229,160,.12); color:#00e5a0; border:1px solid rgba(0,229,160,.25); }
+
+  .stock-bar-wrap { margin:12px 0; }
+  .stock-bar-bg { background:rgba(255,255,255,.08); border-radius:50px; height:6px; overflow:hidden; }
+  .stock-bar-fill { height:100%; border-radius:50px; transition:width .8s ease; }
+  .inv-stats { display:flex; gap:12px; font-size:.8rem; color:var(--muted); margin-top:10px; flex-wrap:wrap; }
+  .inv-stats span { display:flex; flex-direction:column; gap:2px; }
+  .inv-stats strong { color:var(--text); font-size:.9rem; }
+
+  /* Pricing */
+  .pricing-summary { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-bottom:28px; }
+  .p-stat { background:var(--glass-bg); border:1px solid var(--glass-border); border-radius:14px; padding:18px; text-align:center; }
+  .p-stat .val { font-family:'Syne',sans-serif; font-size:1.5rem; font-weight:800; }
+  .p-stat .lbl { font-size:.78rem; color:var(--muted); margin-top:4px; }
+
+  .pricing-table-wrap { background:var(--glass-bg); border:1px solid var(--glass-border); border-radius:var(--radius); overflow:hidden; backdrop-filter:blur(16px); }
+  .pricing-table { width:100%; border-collapse:collapse; font-size:.88rem; }
+  .pricing-table th { padding:14px 18px; text-align:left; color:var(--muted); font-size:.78rem; font-weight:700; letter-spacing:.5px; text-transform:uppercase; border-bottom:1px solid var(--glass-border); background:rgba(255,255,255,.02); }
+  .pricing-table td { padding:14px 18px; border-bottom:1px solid rgba(255,255,255,.04); vertical-align:middle; }
+  .pricing-table tr:last-child td { border-bottom:none; }
+  .pricing-table tr:hover td { background:rgba(255,255,255,.03); }
+  .adj-up { color:#ff9f43; font-weight:700; }
+  .adj-down { color:#00e5a0; font-weight:700; }
+  .adj-neutral { color:var(--muted); font-weight:600; }
+  .reason-tag { display:inline-block; padding:3px 10px; border-radius:50px; font-size:.72rem; font-weight:600; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1); margin:2px; white-space:nowrap; }
+
+  .loading-spinner { text-align:center; padding:60px; color:var(--muted); }
+  .spinner { width:40px; height:40px; border:3px solid rgba(0,229,160,.2); border-top-color:var(--accent); border-radius:50%; animation:spin .8s linear infinite; margin:0 auto 16px; }
+  @keyframes spin { to{transform:rotate(360deg)} }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="ml-hero">
+  <h1>🤖 AI Intelligence Dashboard</h1>
+  <p>Machine learning-powered insights for SmartCart — forecasting, risk detection & dynamic pricing</p>
+</div>
+
+{% if not ml_available %}
+<div class="card" style="text-align:center;padding:40px;border-color:rgba(255,77,109,.3);">
+  <p style="color:#ff4d6d;font-size:1.1rem;font-weight:700;">⚠️ ML libraries not installed</p>
+  <p style="color:var(--muted);margin-top:8px;">Run <code>pip install scikit-learn numpy pandas</code> to enable AI features.</p>
+</div>
+{% else %}
+
+<div class="tab-bar">
+  <button class="tab-btn active" onclick="switchTab('forecast',this)">📈 Sales Forecast</button>
+  <button class="tab-btn" onclick="switchTab('inventory',this)">📦 Inventory Risk</button>
+  <button class="tab-btn" onclick="switchTab('pricing',this)">💰 Dynamic Pricing</button>
+</div>
+
+<!-- ===== TAB 1: FORECAST ===== -->
+<div id="tab-forecast" class="tab-panel active">
+  <div class="chart-card">
+    <div class="forecast-controls">
+      <select id="productSelect" onchange="loadForecast()">
+        {% for p in products %}
+        <option value="{{ p.id }}">{{ p.emoji }} {{ p.name }} ({{ p.category }})</option>
+        {% endfor %}
+      </select>
+      <span class="tag">7-Day Ahead Prediction</span>
+    </div>
+    <h3 id="forecastTitle">Loading forecast…</h3>
+    <p>Historical sales (solid) vs. ML-predicted demand (dashed) with confidence band</p>
+    <div class="chart-wrap">
+      <canvas id="forecastChart"></canvas>
+    </div>
+    <div class="forecast-stats" id="forecastStats"></div>
+  </div>
+</div>
+
+<!-- ===== TAB 2: INVENTORY ===== -->
+<div id="tab-inventory" class="tab-panel">
+  <div class="inv-filters">
+    <button class="filter-btn active" data-risk="All" onclick="filterInventory('All',this)">All Products</button>
+    <button class="filter-btn" data-risk="Critical" onclick="filterInventory('Critical',this)">🔴 Critical</button>
+    <button class="filter-btn" data-risk="High" onclick="filterInventory('High',this)">🟠 High Risk</button>
+    <button class="filter-btn" data-risk="Medium" onclick="filterInventory('Medium',this)">🟡 Medium</button>
+    <button class="filter-btn" data-risk="Low" onclick="filterInventory('Low',this)">🟢 Low Risk</button>
+  </div>
+  <div id="invGrid" class="inv-grid">
+    <div class="loading-spinner"><div class="spinner"></div>Analyzing inventory…</div>
+  </div>
+</div>
+
+<!-- ===== TAB 3: PRICING ===== -->
+<div id="tab-pricing" class="tab-panel">
+  <div class="pricing-summary" id="pricingSummary">
+    <div class="loading-spinner" style="grid-column:1/-1"><div class="spinner"></div>Computing prices…</div>
+  </div>
+  <div class="pricing-table-wrap" id="pricingTableWrap" style="display:none">
+    <table class="pricing-table">
+      <thead>
+        <tr>
+          <th>Product</th>
+          <th>Base Price</th>
+          <th>Recommended</th>
+          <th>Adjustment</th>
+          <th>Signals</th>
+        </tr>
+      </thead>
+      <tbody id="pricingBody"></tbody>
+    </table>
+  </div>
+</div>
+
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+{% if ml_available %}
+<script>
+let forecastChart = null;
+let allInventory = [];
+
+// ── TAB SWITCHING ──────────────────────────────────────────
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  btn.classList.add('active');
+  if (name === 'inventory' && allInventory.length === 0) loadInventory();
+  if (name === 'pricing') loadPricing();
+}
+
+// ── FORECAST ──────────────────────────────────────────────
+async function loadForecast() {
+  const pid = document.getElementById('productSelect').value;
+  document.getElementById('forecastTitle').textContent = 'Loading…';
+  document.getElementById('forecastStats').innerHTML = '';
+
+  const res = await fetch(`/api/ml/forecast?product_id=${pid}`);
+  const data = await res.json();
+
+  document.getElementById('forecastTitle').textContent = `${data.product_name} — Sales Forecast`;
+
+  const histDates  = data.historical.map(r => r.date);
+  const histVals   = data.historical.map(r => r.actual);
+  const foreLabels = data.forecast.map(r => r.date);
+  const forePred   = data.forecast.map(r => r.predicted);
+  const foreLower  = data.forecast.map(r => r.lower);
+  const foreUpper  = data.forecast.map(r => r.upper);
+
+  const allLabels = [...histDates, ...foreLabels];
+  const histFull  = [...histVals, ...Array(foreLabels.length).fill(null)];
+  const predFull  = [...Array(histDates.length).fill(null), ...forePred];
+  const lowerFull = [...Array(histDates.length).fill(null), ...foreLower];
+  const upperFull = [...Array(histDates.length).fill(null), ...foreUpper];
+
+  if (forecastChart) forecastChart.destroy();
+
+  const ctx = document.getElementById('forecastChart').getContext('2d');
+  forecastChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: allLabels,
+      datasets: [
+        {
+          label: 'Actual Sales',
+          data: histFull,
+          borderColor: '#00e5a0',
+          backgroundColor: 'rgba(0,229,160,.08)',
+          borderWidth: 2.5,
+          pointRadius: 3,
+          tension: 0.4,
+          fill: false,
+        },
+        {
+          label: 'Predicted',
+          data: predFull,
+          borderColor: '#4361ee',
+          backgroundColor: 'rgba(67,97,238,.08)',
+          borderWidth: 2.5,
+          borderDash: [6, 3],
+          pointRadius: 4,
+          pointStyle: 'star',
+          tension: 0.4,
+          fill: false,
+        },
+        {
+          label: 'Upper Band',
+          data: upperFull,
+          borderColor: 'transparent',
+          backgroundColor: 'rgba(67,97,238,.12)',
+          fill: '+1',
+          pointRadius: 0,
+          tension: 0.4,
+        },
+        {
+          label: 'Lower Band',
+          data: lowerFull,
+          borderColor: 'transparent',
+          backgroundColor: 'rgba(67,97,238,.12)',
+          fill: false,
+          pointRadius: 0,
+          tension: 0.4,
+        },
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { labels: { color: '#a0a0a0', font: { family: 'DM Sans', size: 12 } } },
+        tooltip: {
+          backgroundColor: 'rgba(10,10,12,.9)',
+          borderColor: 'rgba(255,255,255,.1)',
+          borderWidth: 1,
+          titleColor: '#f8f9fa',
+          bodyColor: '#a0a0a0',
+          callbacks: {
+            label: ctx => ctx.dataset.label.includes('Band') ? null : ` ${ctx.dataset.label}: ${ctx.parsed.y ?? '-'} units`
+          }
+        }
+      },
+      scales: {
+        x: { ticks: { color: '#a0a0a0', maxTicksLimit: 10, font:{family:'DM Sans'} }, grid: { color: 'rgba(255,255,255,.04)' } },
+        y: { ticks: { color: '#a0a0a0', font:{family:'DM Sans'} }, grid: { color: 'rgba(255,255,255,.06)' }, beginAtZero: true }
+      }
+    }
+  });
+
+  // Stats
+  const totalForecast = forePred.reduce((a,b) => a + b, 0).toFixed(0);
+  const avgForecast = (forePred.reduce((a,b) => a+b,0)/forePred.length).toFixed(1);
+  const peakDay = foreLabels[forePred.indexOf(Math.max(...forePred))];
+  const peakVal = Math.max(...forePred).toFixed(0);
+  document.getElementById('forecastStats').innerHTML = `
+    <div class="fstat"><div class="val">${totalForecast}</div><div class="lbl">Total Units (7-day)</div></div>
+    <div class="fstat"><div class="val">${avgForecast}</div><div class="lbl">Daily Average</div></div>
+    <div class="fstat"><div class="val">${peakVal}</div><div class="lbl">Peak Day Sales</div></div>
+    <div class="fstat"><div class="val">${new Date(peakDay).toLocaleDateString('en-IN',{weekday:'short',month:'short',day:'numeric'})}</div><div class="lbl">Best Day to Stock</div></div>
+  `;
+}
+
+// ── INVENTORY ─────────────────────────────────────────────
+async function loadInventory() {
+  const res = await fetch('/api/ml/inventory');
+  allInventory = await res.json();
+  renderInventory(allInventory);
+}
+
+function renderInventory(items) {
+  const grid = document.getElementById('invGrid');
+  if (!items.length) { grid.innerHTML = '<p style="color:var(--muted);grid-column:1/-1;text-align:center;padding:40px">No products found.</p>'; return; }
+  grid.innerHTML = items.map(item => {
+    const barColor = item.risk_color;
+    const health = item.stock_health;
+    return `
+    <div class="inv-card">
+      <div class="inv-card-top">
+        <div>
+          <div class="inv-card-name">${item.emoji} ${item.product_name}</div>
+          <div class="inv-card-cat">${item.category}</div>
+        </div>
+        <span class="risk-badge risk-${item.risk_level}">${item.risk_level}</span>
+      </div>
+      <div class="stock-bar-wrap">
+        <div style="display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted);margin-bottom:5px">
+          <span>Stock Health</span><span>${health}%</span>
+        </div>
+        <div class="stock-bar-bg"><div class="stock-bar-fill" style="width:${health}%;background:${barColor}"></div></div>
+      </div>
+      <div class="inv-stats">
+        <span><strong>${item.current_stock}</strong>units left</span>
+        <span><strong>${item.days_remaining}d</strong>supply left</span>
+        <span><strong>${item.avg_daily_demand}</strong>avg/day</span>
+        ${item.reorder_qty > 0 ? `<span style="color:#ffd166"><strong>+${item.reorder_qty}</strong>reorder</span>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function filterInventory(risk, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const filtered = risk === 'All' ? allInventory : allInventory.filter(i => i.risk_level === risk);
+  renderInventory(filtered);
+}
+
+// ── PRICING ────────────────────────────────────────────────
+async function loadPricing() {
+  const summaryEl = document.getElementById('pricingSummary');
+  const tableWrap = document.getElementById('pricingTableWrap');
+  summaryEl.innerHTML = '<div class="loading-spinner" style="grid-column:1/-1"><div class="spinner"></div>Computing prices…</div>';
+  tableWrap.style.display = 'none';
+
+  const res = await fetch('/api/ml/pricing');
+  const data = await res.json();
+
+  const increased = data.filter(d => d.adjustment_pct > 0).length;
+  const decreased = data.filter(d => d.adjustment_pct < 0).length;
+  const unchanged = data.filter(d => d.adjustment_pct === 0).length;
+  const maxUp = Math.max(...data.map(d => d.adjustment_pct));
+  const maxDown = Math.min(...data.map(d => d.adjustment_pct));
+
+  summaryEl.innerHTML = `
+    <div class="p-stat"><div class="val" style="color:#ff9f43">↑ ${increased}</div><div class="lbl">Price Increases</div></div>
+    <div class="p-stat"><div class="val" style="color:#00e5a0">↓ ${decreased}</div><div class="lbl">Price Decreases</div></div>
+    <div class="p-stat"><div class="val" style="color:var(--muted)">= ${unchanged}</div><div class="lbl">Unchanged</div></div>
+    <div class="p-stat"><div class="val" style="color:#ff9f43">+${maxUp}%</div><div class="lbl">Max Increase</div></div>
+    <div class="p-stat"><div class="val" style="color:#00e5a0">${maxDown}%</div><div class="lbl">Max Decrease</div></div>
+  `;
+
+  const tbody = document.getElementById('pricingBody');
+  tbody.innerHTML = data.map(d => {
+    const adjClass = d.adjustment_pct > 0 ? 'adj-up' : d.adjustment_pct < 0 ? 'adj-down' : 'adj-neutral';
+    const arrow = d.adjustment_pct > 0 ? '↑' : d.adjustment_pct < 0 ? '↓' : '=';
+    const reasons = d.reasons.map(r => `<span class="reason-tag">${r}</span>`).join('');
+    return `
+    <tr>
+      <td><span style="font-size:1.1rem">${d.emoji}</span> <strong>${d.product_name}</strong><br><span style="color:var(--muted);font-size:.75rem">${d.category}</span></td>
+      <td>₹${d.base_price.toFixed(2)}</td>
+      <td><strong style="font-size:1rem">₹${d.recommended_price.toFixed(2)}</strong></td>
+      <td class="${adjClass}">${arrow} ${Math.abs(d.adjustment_pct)}%</td>
+      <td>${reasons}</td>
+    </tr>`;
+  }).join('');
+
+  tableWrap.style.display = 'block';
+}
+
+// Init
+loadForecast();
+</script>
+{% endif %}
+{% endblock %}
